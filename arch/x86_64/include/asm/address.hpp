@@ -66,6 +66,12 @@ struct PageVirtualAddress
     uint64_t address;
 };
 
+// ユーザーがシステムコールの引数として渡した、ユーザー空間の仮想アドレス。
+struct UserAddress
+{
+    uint64_t address;
+};
+
 // direct map 上の仮想アドレス。
 // 物理アドレス (uint64_t) と取り違えないよう、型で区別する。
 struct VirtualAddress
