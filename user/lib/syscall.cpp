@@ -36,3 +36,8 @@
     while (1) // exit は戻らないが、noreturn を守るため
         ;
 }
+
+[[gnu::section(".user")]]int exec(const char *path)
+{
+    return static_cast<int>(user_syscall(SyscallNo::kExec,reinterpret_cast<long>(path), 0, 0));
+}
