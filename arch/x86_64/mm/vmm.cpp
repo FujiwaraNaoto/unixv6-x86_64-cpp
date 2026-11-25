@@ -444,4 +444,51 @@ void VirtualMemoryManager::destroy_address_space(PhysicalAddress pml4_phys)
 }
 
 
+PhysicalAddress VirtualMemoryManager::user_virtual_to_physical(PhysicalAddress pml4_phys,
+                                                               PageVirtualAddress virtual_address,
+                                                               UserAccess access) const
+{
+    if (virtual_address.address >= USER_SPACE_END)
+    {
+        return PhysicalAddress{}; // カーネル空間や、PML4[0] より上
+    }
+    // CPL=3 からのアクセスは、どの段のエントリでも User (書くなら Writable も) が要る
+    // (Intel SDM Vol.3A 4.6 "Access Rights")。CR0.WP を立てていないので、カーネルは
+    // 読み取り専用のページにも書けてしまう。だから Writable はここで確かめる。
+    PageFlag required = PageFlag::Present | PageFlag::User;
+    if (access == UserAccess::Write)
+    {
+        required = required | PageFlag::Writable;
+    }
+    auto allowed = [required](uint64_t entry) { return (entry & required) == static_cast<uint64_t>(required); };
+
+    const uint64_t indices[] = {pml4_index(virtual_address),
+                                pdpt_index(virtual_address),
+                                pd_index(virtual_address),
+                                pt_index(virtual_address)};
+    VirtualAddress table = physical_to_virtual(pml4_phys);
+    if (!table)
+    {
+        return PhysicalAddress{};
+    }
+    for (int level = 0; level < 4; level++)
+    {
+        const uint64_t entry = table[indices[level]];
+        if (!allowed(entry))
+        {
+            return PhysicalAddress{};
+        }
+        if (level == 3)
+        {
+            return PhysicalAddress{*entry_to_phys(entry).address | (virtual_address.address & ~PAGE_MASK)};
+        }
+        if (entry & PageFlag::HugePage)
+        {
+            return PhysicalAddress{}; // ユーザーのページは 4KiB でしかマップしない
+        }
+        table = physical_to_virtual(entry_to_phys(entry));
+    }
+    return PhysicalAddress{};
+}
+
 } // namespace vmm
