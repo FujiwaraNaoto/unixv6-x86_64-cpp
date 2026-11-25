@@ -9,6 +9,29 @@
 namespace elf {
 
 
+constexpr uint8_t EI_MAGO = 0x7f;
+constexpr uint8_t EI_MAG1 = 'E';
+constexpr uint8_t EI_MAG2 = 'L';
+constexpr uint8_t EI_MAG3 = 'F';
+
+
+constexpr uint8_t kMagic[4]     = {EI_MAGO, EI_MAG1 ,EI_MAG2,EI_MAG3};
+constexpr uint8_t kClass64      = 2;  // e_ident[EI_CLASS] = ELFCLASS64
+constexpr uint8_t kLittleEndian = 1;  // e_ident[EI_DATA]  = ELFDATA2LSB
+constexpr uint16_t kTypeExec    = 2;  // e_type    = ET_EXEC (位置が決まった実行ファイル)
+constexpr uint16_t kMachineX64  = 62; // e_machine = EM_X86_64
+
+constexpr int kIdentClass = 4; // e_ident の添字 EI_CLASS
+constexpr int kIdentData  = 5; // e_ident の添字 EI_DATA
+
+constexpr uint32_t kSegmentLoad = 1; // p_type = PT_LOAD
+
+// p_flags
+constexpr uint32_t kSegmentExecute = 1 << 0; // PF_X
+constexpr uint32_t kSegmentWrite   = 1 << 1; // PF_W
+constexpr uint32_t kSegmentRead    = 1 << 2; // PF_R
+
+
 constexpr int EI_NIDENT = 16;
 using Elf64_Addr = uint64_t;
 using Elf64_Off = uint64_t;
