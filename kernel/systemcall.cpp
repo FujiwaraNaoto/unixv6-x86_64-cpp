@@ -88,7 +88,19 @@ long sys_wait(uint64_t status_ptr)
 long sys_exec(uint64_t path_ptr){
 
     char path[kMaxExecPath];
-    
+    // ユーザー空間の文字列を NUL まで写す。NUL が無ければ長すぎるのでエラー
+    // TODO: path_ptr がユーザー空間を指しているかを確かめていない (uaccess を入れたら置き換える)
+    const char *user_path = reinterpret_cast<const char *>(path_ptr);
+    size_t i              = 0;
+    for (; i < kMaxExecPath; i++)
+    {
+        path[i] = user_path[i];
+        if (path[i] == '\0')
+            break;
+    }
+    if (i == kMaxExecPath)
+        return kError;
+
     const std::optional<EmbeddedProgram> program = find_embedded_program(path);
     if (!program)
         return kError;

@@ -84,6 +84,18 @@ extern "C"
         return dest;
     }
 
+    // 埋め込みプログラムの名前引き (find_embedded_program) で使う。
+    // 違う文字が出たらその差を、同じなら 0 を返す (unsigned char として比べるのが strcmp の仕様)。
+    int strcmp(const char *lhs, const char *rhs)
+    {
+        while (*lhs != '\0' && *lhs == *rhs)
+        {
+            lhs++;
+            rhs++;
+        }
+        return static_cast<unsigned char>(*lhs) - static_cast<unsigned char>(*rhs);
+    }
+
     // 領域が重なる場合も正しく動くコピー。
     // dest が src より後ろにあるときだけ後方から写す。
     void *memmove(void *dest, const void *src, std::size_t count)
