@@ -7,7 +7,8 @@
 #include "asm/syscall.hpp"
 #include <cstdint>
 #include <limits>
-
+#include "embedded_program.hpp"
+#include "usermode.hpp"
 
 namespace
 {
@@ -88,6 +89,13 @@ long sys_exec(uint64_t path_ptr){
 
     char path[kMaxExecPath];
     
+    const std::optional<EmbeddedProgram> program = find_embedded_program(path);
+    if (!program)
+        return kError;
+
+    if (!usermode::arch_exec(process::current_process(), program->data, program->size))
+        return kError;
+    return 0;
     // 失敗したら-1
     return -1;
 }
