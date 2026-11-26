@@ -10,6 +10,6 @@ int close(int fd);
 int fork();
 int wait(int *status);
 [[noreturn]] void exit(int code);
-int exec(char *path);
+int exec(const char *path);
 
 #endif // USER_LIB_SYSCALL_HPP
