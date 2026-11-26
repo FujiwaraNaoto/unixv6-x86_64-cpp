@@ -107,7 +107,6 @@ long sys_exec(uint64_t path_ptr){
 
     if (!usermode::arch_exec(process::current_process(), program->data, program->size))
         return kError;
-    return 0;
     // 失敗したら-1
     return -1;
 }
