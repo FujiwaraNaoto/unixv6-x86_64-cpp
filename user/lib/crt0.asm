@@ -25,7 +25,7 @@ _start:
     and  rsp, -16           ; call の直前で 16 バイト境界にそろえる (ABI の要求)
     call main
 
-    mov  rdi, rax           ; main の戻り値 (int) を終了コードにする。rax の上位 32 ビットは不定だが、カーネル (sys_exit) が int にして捨てる
+    movsxd  rdi, eax           ; main の戻り値を終了コードにする
     mov  rax, SYS_EXIT
     syscall
 .hang:                      ; exit は戻らないはずだが、万一戻っても先へ進まない
