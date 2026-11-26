@@ -19,14 +19,14 @@ GLOBAL _start
 extern main
 
 _start:
-    xor  ebp, ebp           ; スタックトレースの終端の印 (呼び出し元が無い)
+    xor  rbp, rbp           ; スタックトレースの終端の印 (呼び出し元が無い)
     mov  rdi, [rsp]         ; argc
     lea  rsi, [rsp + 8]     ; argv
     and  rsp, -16           ; call の直前で 16 バイト境界にそろえる (ABI の要求)
     call main
 
-    mov  edi, eax           ; main の戻り値を終了コードにする
-    mov  eax, SYS_EXIT
+    mov  rdi, rax           ; main の戻り値 (int) を終了コードにする。rax の上位 32 ビットは不定だが、カーネル (sys_exit) が int にして捨てる
+    mov  rax, SYS_EXIT
     syscall
 .hang:                      ; exit は戻らないはずだが、万一戻っても先へ進まない
     jmp  .hang
