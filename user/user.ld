@@ -31,8 +31,6 @@ SECTIONS
     .text : {
         *(.text._start)      /* crt0 を先頭に置く (逆アセンブルで追いやすい) */
         *(.text .text.*)
-        /* user/lib/syscall.cpp などはカーネルの .user と共用なので [[gnu::section(".user")]] が付いている */
-        *(.user .user.*)
     } :text
 
     . = ALIGN(4096);

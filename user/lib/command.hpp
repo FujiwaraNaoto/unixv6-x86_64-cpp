@@ -10,4 +10,4 @@ int split(char *line, char **argv, int max_args);
 size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
 
-#endif // COMMAND_H
+#endif // COMMAND_HPP

@@ -1,17 +1,17 @@
 #include "command.hpp"
-#include "lib/syscall.hpp"
+#include "syscall.hpp"
 
-[[gnu::section(".user")]] void put(const char *s, size_t len)
+void put(const char *s, size_t len)
 {
     write(1,s,len);
 }
 
-[[gnu::section(".user")]] void put_char(char c)
+void put_char(char c)
 {
     put(&c, 1);
 }
 
-[[gnu::section(".user")]] long read_line(char *line, size_t capacity)
+long read_line(char *line, size_t capacity)
 {
     size_t length = 0;
     char c      = 0;
@@ -36,7 +36,7 @@
     return length;
 }
 
-[[gnu::section(".user")]] int split(char *line, char **argv, int max_args)
+int split(char *line, char **argv, int max_args)
 {
     int argc = 0;
     while (*line != '\0' && argc < max_args)
@@ -53,7 +53,7 @@
     return argc;
 }
 
-[[gnu::section(".user")]] size_t strlen(const char *s)
+size_t strlen(const char *s)
 {
     size_t n = 0;
     while (s[n] != '\0')
@@ -61,8 +61,8 @@
     return n;
 }
 
-// カーネルの strcmp は .text (スーパーバイザページ) にあり ring3 から呼べないので自前で持つ
-[[gnu::section(".user")]] int strcmp(const char *a, const char *b)
+// ユーザープログラムには libc が無いので自前で持つ
+int strcmp(const char *a, const char *b)
 {
     while (*a != '\0' && *a == *b)
     {

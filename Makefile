@@ -85,7 +85,7 @@ INC_DIRS = $(ARCH_DIR)/include $(ARCH_DIR)/include/asm \
            init kernel mm fs lib \
            drivers/block drivers/virtio drivers/pci drivers/tty drivers/tty/serial \
            drivers/video drivers/input \
-           user
+           user user/arch/$(ARCH)
 
 LDFLAGS  = -T $(ARCH_DIR)/kernel.ld -nostdlib -z max-page-size=0x1000
 NASMFLAGS = -f elf64 -I$(ARCH_DIR)/kernel
@@ -98,7 +98,6 @@ CPP_SRC  = init/main.cpp \
            $(wildcard $(ARCH_DIR)/*/*.cpp) \
            $(wildcard init/init.cpp fs/*.cpp kernel/*.cpp mm/*.cpp lib/*.cpp) \
            $(wildcard drivers/*/*.cpp drivers/*/*/*.cpp) \
-           $(wildcard user/*.cpp user/lib/*.cpp user/arch/$(ARCH)/*.cpp) \
            $(TEST_SRC)
 
 OBJ_DIR  = build/$(BUILD_NAME)
@@ -115,8 +114,8 @@ KERNEL   = $(OBJ_DIR)/kernel.elf
 # kernel/embedded_programs.asm が incbin でカーネルに埋め込む。
 #   make user-progs   … build/user/bin/*.elf を作る
 #
-# user/lib/syscall.cpp と user/arch/$(ARCH)/user_syscall.cpp は、カーネルの .user 側 (シェル) と共用する。
-# カーネルの CPP_SRC にも入っているが、こちらは USER_CFLAGS で別にコンパイルする。
+# user/lib/ は全プログラムにリンクする。カーネルには入れない。
+# syscall 命令は user/arch/$(ARCH)/user_syscall.hpp にあり、カーネルのテスト (.user の経路) と共用する。
 #
 # カーネルとの違い:
 #   -mcmodel=small … 低位 2GiB にリンクするので kernel モデルは使えない
@@ -134,16 +133,16 @@ USER_CFLAGS  = -m64 -std=c++20 -g \
                -mcmodel=small -fno-pic -fno-pie \
                -mno-mmx -mno-sse -mno-sse2 \
                -MMD -MP \
-               -Iuser -Iuser/lib -Ikernel $(STD_INC)
+               -Iuser/lib -Iuser/arch/$(ARCH) -Ikernel $(STD_INC)
 USER_LDFLAGS = -T user/user.ld -nostdlib -static -z max-page-size=0x1000 -z noexecstack
 
 USER_LIB_OBJ = $(USER_OBJ_DIR)/user/lib/crt0.o \
-               $(patsubst %.cpp,$(USER_OBJ_DIR)/%.o,$(wildcard user/lib/*.cpp user/arch/$(ARCH)/user_syscall.cpp))
+               $(patsubst %.cpp,$(USER_OBJ_DIR)/%.o,$(wildcard user/lib/*.cpp))
 USER_PROGS   = $(patsubst user/bin/%.cpp,$(USER_OBJ_DIR)/bin/%.elf,$(wildcard user/bin/*.cpp))
 # パターンルールの途中でできる .o は、make が「中間ファイル」とみなしてビルド後に消す。
 # 消えると毎回作り直しになるので残させる
 .SECONDARY: $(USER_LIB_OBJ) $(patsubst user/bin/%.cpp,$(USER_OBJ_DIR)/user/bin/%.o,$(wildcard user/bin/*.cpp))
-USER_DEPS    = $(patsubst %.cpp,$(USER_OBJ_DIR)/%.d,$(wildcard user/lib/*.cpp user/arch/$(ARCH)/user_syscall.cpp user/bin/*.cpp))
+USER_DEPS    = $(patsubst %.cpp,$(USER_OBJ_DIR)/%.d,$(wildcard user/lib/*.cpp user/bin/*.cpp))
 
 
 fs.img :
@@ -235,7 +234,7 @@ $(ISO): $(KERNEL)
 user-progs: $(USER_PROGS)
 
 # embedded_programs.asm は ELF を incbin で取り込むので、ELF が変わったら組み立て直す
-$(OBJ_DIR)/kernel/embedded_programs.o: $(USER_OBJ_DIR)/bin/hello.elf
+$(OBJ_DIR)/kernel/embedded_programs.o: $(USER_PROGS)
 
 $(USER_OBJ_DIR)/%.o: %.asm
 	@mkdir -p $(@D)

@@ -9,8 +9,15 @@ BITS 64
 section .rodata
 GLOBAL embedded_hello_elf_start
 GLOBAL embedded_hello_elf_end
+GLOBAL embedded_init_elf_start
+GLOBAL embedded_init_elf_end
 
 align 16
 embedded_hello_elf_start:
     incbin "build/user/bin/hello.elf"
 embedded_hello_elf_end:
+
+align 16
+embedded_init_elf_start:
+    incbin "build/user/bin/init.elf"
+embedded_init_elf_end:

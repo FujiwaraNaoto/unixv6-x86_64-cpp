@@ -1,19 +1,16 @@
-#include "user_init.hpp"
-#include "user_syscall.hpp"
 #include "command.hpp"
-#include "lib/syscall.hpp"
+#include "syscall.hpp"
 
 constexpr int kLineBufferSize = 1 << 10;
 constexpr int kMaxArgs = 16;
 
 
-// NOTE: ポインタで書くと.rodataに置かれてuserからアクセスしようとして保護違反となる
-[[gnu::section(".user.rodata")]] static const char kEcho[] = "echo";
-[[gnu::section(".user.rodata")]] static const char kCommandNotFound[] = "command not found \n";
-[[gnu::section(".user.rodata")]] static const char kExecCommandFailed[] = "exec failed \n";
+const char kEcho[] = "echo";
+const char kCommandNotFound[] = "command not found \n";
+const char kExecCommandFailed[] = "exec failed \n";
 
 
-[[noreturn, gnu::section(".user")]] void shell_main()
+[[noreturn]] void shell_main()
 {
     const char prompt[]="> ";
     char line[kLineBufferSize];
@@ -39,7 +36,7 @@ constexpr int kMaxArgs = 16;
         }else{
             char* command = argv[0];
             if(exec(command)<0){
-             put(kExecCommandFailed,strlen(kExecCommandFailed));   
+             put(kExecCommandFailed,strlen(kExecCommandFailed));
             }
 
             put(command,strlen(command));
@@ -49,7 +46,7 @@ constexpr int kMaxArgs = 16;
 }
 
 
-[[gnu::section(".user")]] void init_main()
+int main(int /*argc*/, char * /*argv*/[])
 {
     while(1)
     {// ずっとinitでいるための無限ループ
