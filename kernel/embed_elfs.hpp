@@ -14,21 +14,21 @@ extern "C" const uint8_t embedded_hello_elf_start[];
 extern "C" const uint8_t embedded_hello_elf_end[];
 
 
-inline EmbeddedProgram embedded_hello_elf()
-{
-    return EmbeddedProgram{embedded_hello_elf_start,
-                           static_cast<size_t>(embedded_hello_elf_end - embedded_hello_elf_start)};
-}
-
 // exec で引ける名前と、埋め込んだ ELF の対応表。プログラムを足したらここに並べる
 struct EmbeddedProgramEntry
 {
     const char *name;
-    EmbeddedProgram (*program)();
+    EmbeddedProgram program;
 };
 
-inline constexpr EmbeddedProgramEntry kEmbeddedPrograms[] = {
-    {"hello", embedded_hello_elf},
+// constexpr にはできない。end - start は別々のシンボルの引き算で、リンク時まで値が決まらないため。
+// 起動時に call_global_constructors() (init/main.cpp) が size を計算する
+inline const EmbeddedProgramEntry kEmbeddedPrograms[] = {
+    {"hello", 
+        EmbeddedProgram{
+        .data =embedded_hello_elf_start,
+        .size = static_cast<size_t>(embedded_hello_elf_end - embedded_hello_elf_start)}
+    },
 };
 
 #endif // KERNEL_EMBED_ELFS_HPP
