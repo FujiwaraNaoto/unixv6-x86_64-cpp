@@ -11,7 +11,7 @@ inline std::optional<EmbeddedProgram> find_embedded_program(const char *name)
     for (const EmbeddedProgramEntry &entry : kEmbeddedPrograms)
     {
         if (strcmp(entry.name, name) == 0)
-            return entry.program();
+            return entry.program;
     }
     return std::nullopt;
 }
