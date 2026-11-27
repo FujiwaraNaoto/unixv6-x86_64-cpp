@@ -71,7 +71,7 @@ static_assert(sizeof(Elf64_Phdr) == 56);
 // debug用
 inline void print_header(const Elf64_Ehdr& header){
     vga::vga->printf(
-        "e_type=%d,e_machine=%d,e_version=%d,e_entry=%d,e_phoff=%d,e_shoff=%d,e_flags=%d,e_ehsize=%d,e_phentsize=%d,e_phnum=%d,e_shentsize=%d,e_shnum=%d,e_shstrndx=%d\n",
+        "e_type=%d,e_machine=%d,e_version=%d,e_entry=0x%lx,e_phoff=%lu,e_shoff=%lu,e_flags=%d,e_ehsize=%d,e_phentsize=%d,e_phnum=%d,e_shentsize=%d,e_shnum=%d,e_shstrndx=%d\n",
         header.e_type,
         header.e_machine,
         header.e_version,
@@ -90,7 +90,7 @@ inline void print_header(const Elf64_Ehdr& header){
 
 inline void print_phder(const Elf64_Phdr& header){
         vga::vga->printf(
-            "p_type=%d,p_flags=%d,p_offset=%d,p_vaddr=%d,p_paddr=%d,p_filesz=%d,p_memsz=%d,p_align=%d\n",
+            "p_type=%d,p_flags=%d,p_offset=%lu,p_vaddr=0x%lx,p_paddr=0x%lx,p_filesz=%lu,p_memsz=%lu,p_align=%lu\n",
             header.p_type,
             header.p_flags,
             header.p_offset,
