@@ -72,9 +72,12 @@ namespace elf{
 
     std::optional<uint64_t> load(PhysicalAddress pml4, const uint8_t *image, size_t size){
 
+        if (!pml4 || image == nullptr || size < sizeof(Elf64_Ehdr))
+        {
+            return std::nullopt;
+        }
 
         const Elf64_Ehdr header = read_at<Elf64_Ehdr>(image, 0);
-
 
         for (uint16_t i = 0; i < header.e_phnum; i++)
         {
@@ -82,9 +85,10 @@ namespace elf{
                 read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
             if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
                 continue;
-            if (!load_segment(pml4, image, segment))
+            if (!load_segment(pml4, image, segment)){
                 return std::nullopt;
+            }
         }
-        return std::nullopt;
+        return header.e_entry;
     }
 }
