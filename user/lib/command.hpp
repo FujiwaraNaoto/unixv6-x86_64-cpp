@@ -9,5 +9,6 @@ long read_line(char *line, std::size_t capacity);
 int split(char *line, char **argv, int max_args);
 std::size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
+int atoi(const char *s);
 
 #endif // COMMAND_HPP

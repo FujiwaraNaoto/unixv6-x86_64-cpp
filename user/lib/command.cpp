@@ -74,4 +74,24 @@ int strcmp(const char *a, const char *b)
     }
     return static_cast<unsigned char>(*a) - static_cast<unsigned char>(*b);
 }
+
+// 先頭の空白を飛ばし、符号を 1 つ読み、数字が続く間だけ読む。数字が無ければ 0
+int atoi(const char *s)
+{
+    while (*s == ' ' || *s == '\t' || *s == '\n')
+        s++;
+    bool negative = false;
+    if (*s == '+' || *s == '-')
+    {
+        negative = (*s == '-');
+        s++;
+    }
+    int value = 0;
+    while (*s >= '0' && *s <= '9')
+    {
+        value = value * 10 + (*s - '0');
+        s++;
+    }
+    return negative ? -value : value;
+}
 // NOLINTEND(misc-include-cleaner)
