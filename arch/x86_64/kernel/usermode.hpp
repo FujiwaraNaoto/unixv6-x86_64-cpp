@@ -1,5 +1,6 @@
 #ifndef KERNEL_USERMODE_HPP
 #define KERNEL_USERMODE_HPP
+#include <cstddef>
 #include <cstdint>
 #include "address.hpp"
 #include "vmm.hpp"

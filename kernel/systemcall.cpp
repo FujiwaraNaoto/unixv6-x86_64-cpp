@@ -9,6 +9,10 @@
 #include <limits>
 #include "embedded_program.hpp"
 #include "usermode.hpp"
+#include "types.hpp"
+#include <cstddef>
+#include <cstring>
+#include <optional>
 
 namespace
 {

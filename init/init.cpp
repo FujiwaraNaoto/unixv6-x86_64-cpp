@@ -2,6 +2,7 @@
 #include "process.hpp"
 #include "embedded_program.hpp"
 #include "asm/user_entry.hpp"
+#include <optional>
 namespace InitProcess
 {
 void init_func(void * /*arg*/)

@@ -56,11 +56,17 @@ def main():
     entries = {f: a for f, a in kernel.items()}
     entries.update({f: a for f, a in tests.items() if f.startswith('tests/')})
 
-    # ヘッダはテスト構成のフラグで検査する (tests/ も -I に入っていて、どのヘッダも見つかる)
-    base = next(iter(tests.values()))
-    base = base[:base.index('-c')]
+    # カーネルのヘッダはテスト構成のフラグで検査する (tests/ も -I に入っていて、どのヘッダも見つかる)。
+    # ユーザープログラム (user/lib, user/bin) は -I が別なので、そのコンパイルコマンドのフラグで検査する。
+    def flags_of(src):
+        args = tests[src]
+        return args[:args.index('-c')]
+
+    kernel_base = flags_of('init/main.cpp')
+    user_base = flags_of(next(f for f in tests if f.startswith('user/lib/')))
     headers = subprocess.check_output(['git', 'ls-files', '*.hpp', '*.h'], cwd=ROOT, text=True).split()
     for h in headers:
+        base = user_base if h.startswith(('user/lib/', 'user/bin/')) else kernel_base
         entries[h] = base + ['-x', 'c++', '-fsyntax-only', h]
 
     os.makedirs(COMPDB_DIR, exist_ok=True)

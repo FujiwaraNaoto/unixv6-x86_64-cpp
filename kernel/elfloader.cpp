@@ -4,6 +4,8 @@
 #include "pmm.hpp"
 #include "vmm.hpp"
 #include <cstring>
+#include <cstdint>
+#include "address.hpp"
 
 namespace elf{
 

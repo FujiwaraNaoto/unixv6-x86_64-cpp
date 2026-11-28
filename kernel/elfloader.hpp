@@ -2,6 +2,8 @@
 #ifndef KERNEL_ELF_LOADER_HPP
 #define KERNEL_ELF_LOADER_HPP
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include "address.hpp"
 

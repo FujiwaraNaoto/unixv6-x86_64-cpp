@@ -1,15 +1,14 @@
 #include "usermode.hpp"
 #include "asm/user_entry.hpp"
 #include "address.hpp"
-#include "vga.hpp"
-#include "console.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
 #include <cstdint>
 #include "process.hpp"
-#include "elf.hpp"
 #include <cstring>
+#include <optional>
 #include "elfloader.hpp"
+#include "asm/trapframe.hpp"
 
 extern "C" [[noreturn]] void enter_usermode(uint64_t entry, uint64_t user_stack);
 
