@@ -1,9 +1,10 @@
 #include "command.hpp"
 #include "syscall.hpp"
+#include <cstddef>
 
-void put(const char *s, size_t len)
+void put(const char *s, std::size_t len)
 {
-    write(1,s,len);
+    write(1, s, len);
 }
 
 void put_char(char c)
@@ -11,10 +12,10 @@ void put_char(char c)
     put(&c, 1);
 }
 
-long read_line(char *line, size_t capacity)
+long read_line(char *line, std::size_t capacity)
 {
-    size_t length = 0;
-    char c      = 0;
+    std::size_t length = 0;
+    char c             = 0;
     while (read(0, &c, 1) == 1)
     {
         if (c == '\b')
@@ -53,9 +54,11 @@ int split(char *line, char **argv, int max_args)
     return argc;
 }
 
-size_t strlen(const char *s)
+// libc と同名なので include-cleaner が <cstring> を要求し、引数やローカル変数まで誤検出する
+// NOLINTBEGIN(misc-include-cleaner)
+std::size_t strlen(const char *s)
 {
-    size_t n = 0;
+    std::size_t n = 0;
     while (s[n] != '\0')
         n++;
     return n;
@@ -71,3 +74,4 @@ int strcmp(const char *a, const char *b)
     }
     return static_cast<unsigned char>(*a) - static_cast<unsigned char>(*b);
 }
+// NOLINTEND(misc-include-cleaner)

@@ -19,22 +19,25 @@ int close(int fd)
 
 int fork()
 {
-    return user_syscall(SyscallNo::kFork,0,0,0);
+    return user_syscall(SyscallNo::kFork, 0, 0, 0);
 }
 
 int wait(int *status)
 {
-    return user_syscall(SyscallNo::kWait,reinterpret_cast<long>(status),0,0);
+    return user_syscall(SyscallNo::kWait, reinterpret_cast<long>(status), 0, 0);
 }
 
+// libc と同名なので include-cleaner が <cstdlib> を要求し、引数まで誤検出する
+// NOLINTBEGIN(misc-include-cleaner)
 void exit(int code)
 {
     user_syscall(SyscallNo::kExit, code, 0, 0);
     while (1) // exit は戻らないが、noreturn を守るため
         ;
 }
+// NOLINTEND(misc-include-cleaner)
 
 int exec(const char *path)
 {
-    return static_cast<int>(user_syscall(SyscallNo::kExec,reinterpret_cast<long>(path), 0, 0));
+    return static_cast<int>(user_syscall(SyscallNo::kExec, reinterpret_cast<long>(path), 0, 0));
 }
