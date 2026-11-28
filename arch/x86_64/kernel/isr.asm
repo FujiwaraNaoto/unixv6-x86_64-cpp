@@ -123,6 +123,7 @@ irq_stub_%1:
     push r14
     push r15
 %if %1 == 0
+    mov rdi, rsp        ; 第1引数: 割り込みフレーム (irq_frame_t)
     call irq0_handler
 %else
     mov rdi, %1
