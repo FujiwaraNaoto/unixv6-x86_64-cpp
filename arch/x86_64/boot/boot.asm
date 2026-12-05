@@ -57,19 +57,19 @@ stack_top:
 ; NOTE: This is the minimal GDT at boot. It will be rebuilt with user segments + TSS in kernel_main.
 section .rodata
 ALIGN 8
-; ローカルラベル (.xxx) は直前の非ローカルラベル GDT にぶら下がり、
-; 外からは GDT.code のように参照できる。セレクタ = GDT.xxx - GDT。
-GDT:   dq 0                                  ; NULL ディスクリプタ (8byte)
+; ローカルラベル (.xxx) は直前の非ローカルラベル gdt64 にぶら下がり、
+; 外からは gdt64.code のように参照できる。セレクタ = gdt64.xxx - gdt64。
+gdt64: dq 0                                  ; NULL ディスクリプタ (8byte)
 .code: dq (1<<43)|(1<<44)|(1<<47)|(1<<53)    ; 0x08 64-bit コードセグメント E(43bit目 実行可能コードセグメント) | S(44bit目 システムではなく通常のコード/データ) | P(47bit目 有効) | L(53bit目 64-bitコード)
 .data: dq (1<<41)|(1<<44)|(1<<47)            ; 0x10 データセグメント W(41bit目 書き込み可能) | S(44bit目 システムではなく通常のコード/データ) | P(47bit目 有効)
 .end:
 
-GDTR:  dw GDT.end - GDT - 1     ; limit (GDTR は非ローカルラベルなので .end ではなく GDT.end と書く)
-       dq GDT                   ; base: リンカは高位アドレスを入れる (移行後の再ロード用)
+gdt64_ptr: dw gdt64.end - gdt64 - 1         ; limit (gdt64_ptr は非ローカルラベルなので .end ではなく gdt64.end と書く)
+           dq gdt64                         ; base: リンカは高位アドレスを入れる (移行後の再ロード用)
 
-; 低位ブート時用の物理アドレス版 GDTR
-GDTR_PHYS: dw GDT.end - GDT - 1
-           dq PHYS(GDT)
+; 低位ブート時用の物理アドレス版 gdt64_ptr
+gdt64_ptr_phys: dw gdt64.end - gdt64 - 1
+                dq PHYS(gdt64)
 
 
 ; ─── 初期ページテーブル (identity map 0-2MiB) ─────────────────────
@@ -105,10 +105,10 @@ _start:
     call enable_long_mode
 
     ; 64-bit GDT ロード
-    lgdt [PHYS(GDTR_PHYS)]
+    lgdt [PHYS(gdt64_ptr_phys)]
 
     ; 64-bit コードセグメントへジャンプ
-    jmp GDT.code - GDT:PHYS(long_mode_entry)
+    jmp gdt64.code - gdt64:PHYS(long_mode_entry)
 
 ; ─── ページテーブル設定 ───────────────────────────────────────────
 setup_paging:
@@ -208,7 +208,7 @@ enable_long_mode:
 BITS 64
 long_mode_entry:
     ; まだ低位で実行中。データセグメントを設定
-    mov ax, GDT.data - GDT
+    mov ax, gdt64.data - gdt64
     mov ds, ax
     mov es, ax
     mov fs, ax
@@ -245,13 +245,13 @@ higher_half_entry:
     mov rsp, stack_top            ; 高位アドレス (リンカ値そのまま)
 
     ; ─── GDTR を高位アドレス版へ張り替える ───
-    ; ブート時は lgdt [GDTR_PHYS] で「物理(低位)アドレス」を GDTR に
+    ; ブート時は lgdt [gdt64_ptr_phys] で「物理(低位)アドレス」を GDTR に
     ; 入れてある。GDTR に入るのは linear address なので、低位マップを外すと
     ; CPU が GDT を読めなくなる (割り込みの CS ロードで #PF → #DF → トリプル
-    ; フォルト)。GDTR の base はリンカが高位アドレスを埋めているので、
+    ; フォルト)。gdt64_ptr の base はリンカが高位アドレスを埋めているので、
     ; identity map を消す前にこちらへ差し替えておく。
     ; セグメントの中身は同じなので、CS/SS の再ロードは不要。
-    mov rax, GDTR
+    mov rax, gdt64_ptr
     lgdt [rax]
 
     ; ─── 低位 identity map (PML4[0]) の撤去 ───
