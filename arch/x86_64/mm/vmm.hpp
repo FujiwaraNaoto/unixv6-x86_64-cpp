@@ -7,7 +7,8 @@
 #include "units.hpp"
 #include "bitmask_enum.hpp"
 
-constexpr uint64_t PAGE_SIZE = 4_KiB;
+// ページサイズの定義は pmm 側の 1 つだけ。ここでは名前を持ち込むだけ。
+using pmm::PAGE_SIZE;
 constexpr uint64_t PAGE_MASK = ~(PAGE_SIZE - 1);
 
 // ユーザー空間の上限。プロセスごとの領域は PML4[0] 配下 (0 〜 512GiB=2^39) だけ。
