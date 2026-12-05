@@ -7,6 +7,9 @@
 #include <cstdint>
 #include "address.hpp"
 
+using namespace vmm;
+using namespace pmm;
+
 namespace elf{
 
     namespace {
@@ -26,21 +29,21 @@ namespace elf{
             const Elf64_Addr file_end = start + segment.p_filesz;
             const Elf64_Addr mem_end = start + segment.p_memsz;
 
-            vmm::PageFlag flags = vmm::PageFlag::Present | vmm::PageFlag::User;
+            PageFlag flags = PageFlag::Present | PageFlag::User;
 
             if (segment.p_flags & kSegmentWrite)
             {
-                flags = flags | vmm::PageFlag::Writable;
+                flags = flags | PageFlag::Writable;
             }
 
             for (Elf64_Addr page = start & PAGE_MASK; page < mem_end; page += PAGE_SIZE)
             {
-                if (vmm::vmm_ptr->user_virtual_to_physical(pml4, PageVirtualAddress{page}, vmm::UserAccess::Read))
+                if (vmm_ptr->user_virtual_to_physical(pml4, PageVirtualAddress{page}, UserAccess::Read))
                 {
                     return false;
                 }
 
-                const PhysicalAddress phys = pmm::pmm_ptr->allocate();
+                const PhysicalAddress phys = pmm_ptr->allocate();
                 if (!phys)
                 {
                     return false;
@@ -58,9 +61,9 @@ namespace elf{
                     memcpy(dest + (copy_start - page), image + segment.p_offset + (copy_start - start), copy_end - copy_start);
                 }
 
-                if (!vmm::vmm_ptr->map_page_in(pml4, PageVirtualAddress{page}, phys, flags))
+                if (!vmm_ptr->map_page_in(pml4, PageVirtualAddress{page}, phys, flags))
                 {
-                    pmm::pmm_ptr->free(phys);
+                    pmm_ptr->free(phys);
                     return false;
                 }
             }
