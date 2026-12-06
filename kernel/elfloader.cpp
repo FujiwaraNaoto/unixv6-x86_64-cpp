@@ -24,12 +24,10 @@ namespace elf{
 
         bool validate_header(const Elf64_Ehdr &header,size_t size){
 
-            // カーネルには memcmp の実体が無いので 1 バイトずつ比べる
-            for(size_t i=0;i<sizeof(kMagic);i++){
-                if(header.e_ident[i]!=kMagic[i]){
-                    return false;
-                }
+            if(memcmp(header.e_ident,kMagic,sizeof(kMagic))==0){
+                return false;
             }
+
 
             if(header.e_ident[kIdentClass]!=kClass64 || header.e_ident[kIdentData]!=kLittleEndian){
                 return false;
