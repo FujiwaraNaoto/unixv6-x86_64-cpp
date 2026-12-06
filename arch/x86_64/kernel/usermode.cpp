@@ -20,9 +20,9 @@ namespace usermode
 bool map_user_space(PhysicalAddress pml4)
 {
     // リング3で実行するコード。書き込みは許可しない。
-    for (uint64_t va = reinterpret_cast<uint64_t>(__user_start) & PAGE_MASK;
+    for (uint64_t va = reinterpret_cast<uint64_t>(__user_start) & vmm::PAGE_MASK;
          va < reinterpret_cast<uint64_t>(__user_end);
-         va += PAGE_SIZE)
+         va += vmm::PAGE_SIZE)
     {
         const PhysicalAddress phys = vmm::vmm_ptr->virtual_to_physical(PageVirtualAddress{va});
         if (!phys)
