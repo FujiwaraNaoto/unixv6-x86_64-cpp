@@ -116,7 +116,7 @@ enum class Length
 // 1 文字ずつ書くと、そのたびにシステムコールになるため
 class OutputBuffer
 {
-public:
+  public:
     void put(char c)
     {
         if (length_ == sizeof(buffer_))
@@ -143,7 +143,7 @@ public:
         return total_;
     }
 
-private:
+  private:
     char buffer_[128];
     std::size_t length_ = 0;
     int total_          = 0;
