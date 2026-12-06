@@ -115,6 +115,28 @@ bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &
 }
 
 
+bool validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
+{
+
+    if (!validate_header(header, size))
+    {
+        return false;
+    }
+
+    bool entry_is_executable = false;
+    for (uint16_t i = 0; i < header.e_phnum; i++)
+    {
+        const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
+        if (segment.p_type != kSegmentLoad)
+            continue;
+        if (!validate_segment(segment, size))
+            return false;
+        if ((segment.p_flags & kSegmentExecute))
+            entry_is_executable = true;
+    }
+    return entry_is_executable;
+}
+
 } // end namespace
 
 
@@ -128,27 +150,11 @@ std::optional<uint64_t> load(PhysicalAddress pml4, const uint8_t *image, size_t 
 
     const Elf64_Ehdr header = read_at<Elf64_Ehdr>(image, 0);
 
-    if (!validate_header(header, size))
+    if (validate_elf(header, image, size))
     {
         return std::nullopt;
     }
 
-    bool entry_is_executable = false;
-    for (uint16_t i = 0; i < header.e_phnum; i++)
-    {
-        const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
-        if (segment.p_type != kSegmentLoad)
-            continue;
-        if (!validate_segment(segment, size))
-            return std::nullopt;
-        if ((segment.p_flags & kSegmentExecute))
-            entry_is_executable = true;
-    }
-
-    if (!entry_is_executable)
-    {
-        return std::nullopt;
-    }
 
     for (uint16_t i = 0; i < header.e_phnum; i++)
     {
