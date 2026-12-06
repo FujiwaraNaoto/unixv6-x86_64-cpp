@@ -466,7 +466,7 @@ PhysicalAddress VirtualMemoryManager::user_virtual_to_physical(PhysicalAddress p
                                 pdpt_index(virtual_address),
                                 pd_index(virtual_address),
                                 pt_index(virtual_address)};
-    VirtualAddress table = physical_to_virtual(pml4_phys);
+    VirtualAddress table     = physical_to_virtual(pml4_phys);
     if (!table)
     {
         return PhysicalAddress{};

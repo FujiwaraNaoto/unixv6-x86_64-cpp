@@ -35,7 +35,7 @@ namespace vmm
 // ユーザーのページに対してのアクセスフラグ
 enum class UserAccess
 {
-    Read = 0,
+    Read  = 0,
     Write = 1,
 };
 
@@ -117,9 +117,8 @@ class VirtualMemoryManager final
 
     void destroy_address_space(PhysicalAddress pml4_phys);
 
-    PhysicalAddress user_virtual_to_physical(PhysicalAddress pml4_phys,
-                                            PageVirtualAddress virtual_address,
-                                            UserAccess access) const;
+    PhysicalAddress
+    user_virtual_to_physical(PhysicalAddress pml4_phys, PageVirtualAddress virtual_address, UserAccess access) const;
 
 
   private:

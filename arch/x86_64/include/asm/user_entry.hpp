@@ -18,6 +18,6 @@ bool arch_enter_user_elf(Process *self, const uint8_t *image, size_t size);
 // TrapFrame を書き換えるので、syscall から戻ると新しいプログラムの先頭から動き出す。
 // 失敗したら false を返し、self のアドレス空間はそのまま (呼び出し元のプログラムに -1 が返る)。
 bool arch_exec(Process *self, const uint8_t *image, size_t size);
-}
+} // namespace usermode
 
 #endif // ASM_USER_ENTRY_HPP

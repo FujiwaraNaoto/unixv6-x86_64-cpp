@@ -76,7 +76,6 @@ bool map_user_stack(PhysicalAddress pml4)
 }
 
 
-
 bool arch_enter_user(Process *self, void (*entry)())
 {
     const PhysicalAddress pml4 = self->page_table_root; // x86-64 ではルートのテーブルが PML4
@@ -102,10 +101,9 @@ constexpr uint64_t kInitialUserRflags = 0x202;
 } // namespace
 
 
-
 bool arch_enter_user_elf(Process *self, const uint8_t *image, size_t size)
 {
-    const PhysicalAddress pml4         = self->page_table_root;
+    const PhysicalAddress pml4          = self->page_table_root;
     const std::optional<uint64_t> entry = elf::load(pml4, image, size);
     if (!entry)
         return false;
@@ -115,8 +113,6 @@ bool arch_enter_user_elf(Process *self, const uint8_t *image, size_t size)
     enter_usermode(*entry, kElfStackPointer);
     return true;
 }
-
-
 
 
 bool arch_exec(Process *self, const uint8_t *image, size_t size)
@@ -153,5 +149,3 @@ bool arch_exec(Process *self, const uint8_t *image, size_t size)
 }
 
 } // namespace usermode
-
-

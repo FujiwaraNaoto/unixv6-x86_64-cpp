@@ -26,16 +26,12 @@ struct EmbeddedProgramEntry
 // constexpr にはできない。end - start は別々のシンボルの引き算で、リンク時まで値が決まらないため。
 // 起動時に call_global_constructors() (init/main.cpp) が size を計算する
 inline const EmbeddedProgramEntry kEmbeddedPrograms[] = {
-    {"hello", 
-        EmbeddedProgram{
-        .data =embedded_hello_elf_start,
-        .size = static_cast<size_t>(embedded_hello_elf_end - embedded_hello_elf_start)}
-    },
+    {"hello",
+     EmbeddedProgram{.data = embedded_hello_elf_start,
+                     .size = static_cast<size_t>(embedded_hello_elf_end - embedded_hello_elf_start)}},
     {"init",
-        EmbeddedProgram{
-        .data =embedded_init_elf_start,
-        .size = static_cast<size_t>(embedded_init_elf_end - embedded_init_elf_start)}
-    },
+     EmbeddedProgram{.data = embedded_init_elf_start,
+                     .size = static_cast<size_t>(embedded_init_elf_end - embedded_init_elf_start)}},
 };
 
 #endif // KERNEL_EMBED_ELFS_HPP
