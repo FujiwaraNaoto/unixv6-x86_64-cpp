@@ -1,5 +1,4 @@
-#include "user_init.hpp"
-#include "user_syscall.hpp"
+#include "lib/syscall.hpp"
 #include "command.hpp"
 
 constexpr int kLineBufferSize = 1 << 10;
@@ -51,7 +50,7 @@ constexpr int kMaxArgs        = 16;
 {
     while (1)
     { // ずっとinitでいるための無限ループ
-        const long pid = user_syscall(SyscallNo::kFork, 0, 0, 0);
+        const long pid = fork();
         switch (pid)
         {
             case 0:
@@ -65,7 +64,7 @@ constexpr int kMaxArgs        = 16;
         }
         int status = 0;
 
-        while (user_syscall(SyscallNo::kWait, reinterpret_cast<long>(&status), 0, 0) != pid)
+        while (wait(&status) != pid)
         {
             continue;
         }
