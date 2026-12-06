@@ -22,6 +22,38 @@ namespace elf{
             return value;
         }
 
+        bool validate_header(const Elf64_Ehdr &header,size_t size){
+
+            if(memcmp(header.e_ident,kMagic,sizeof(kMagic))!=0){
+                return false;
+            }
+
+            if(header.e_ident[kIdentClass]!=kClass64 || header.e_ident[kIdentClass]!=kLittleEndian){
+                return false;
+            }
+            if(header.e_type!=kTypeExec || header.e_type != kMachineX64){
+                return false;
+            }
+
+            if(header.e_phentsize != sizeof(Elf64_Ehdr)){
+                return false;
+            }
+            
+            const uint64_t table_size = static_cast<uint64_t>(header.e_phnum)*sizeof(Elf64_Ehdr);
+            return header.e_phoff <= size && table_size <= size - header.e_phoff;
+        }
+
+        bool validate_segment(const Elf64_Phdr &segment,size_t size){
+            if(segment.p_filesz > segment.p_memsz){
+                return false;
+            }
+            if(segment.p_offset > size || segment.p_filesz > size - segment.p_offset){
+                return false;
+            }
+
+            return segment.p_vaddr < USER_SPACE_END && segment.p_memsz <= USER_SPACE_END - segment.p_vaddr;
+        }
+
 
         bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &segment)
         {
@@ -84,12 +116,32 @@ namespace elf{
 
         const Elf64_Ehdr header = read_at<Elf64_Ehdr>(image, 0);
 
+        if(!validate_header(header,size)){
+            return std::nullopt;   
+        }
+
+        bool entry_is_executable = false;
+        for(uint16_t i=0;i<header.e_phoff;i++){
+            const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
+            if (segment.p_type != kSegmentLoad)
+                continue;
+            if (!validate_segment(segment, size))
+                return std::nullopt;
+            if ((segment.p_flags & kSegmentExecute))
+                entry_is_executable = true;   
+        }
+
+        if(!entry_is_executable){
+            return std::nullopt;
+        }
+
         for (uint16_t i = 0; i < header.e_phnum; i++)
         {
             const Elf64_Phdr segment =
                 read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
             if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
                 continue;
+
             if (!load_segment(pml4, image, segment)){
                 return std::nullopt;
             }
