@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <utility>
 
 namespace tests
@@ -122,12 +123,7 @@ std::array<uint8_t, kDataSize> read_buffer;
 
 bool read_buffer_matches(uint32_t offset, uint32_t count)
 {
-    for (uint32_t i = 0; i < count; i++)
-    {
-        if (read_buffer[i] != source_data[offset + i])
-            return false;
-    }
-    return true;
+    return std::memcmp(read_buffer.data(), source_data.data() + offset, count) == 0;
 }
 
 bool inode_file(IConsole *console)
