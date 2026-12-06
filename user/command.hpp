@@ -10,4 +10,5 @@ int split(char *line, char **argv, int max_args);
 std::size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
 int atoi(const char *s);
+int printf(const char *format, ...) __attribute__((format(printf, 1, 2)));
 #endif // COMMAND_H
