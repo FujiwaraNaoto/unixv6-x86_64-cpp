@@ -7,7 +7,7 @@
 #include "units.hpp"
 #include "bitmask_enum.hpp"
 
-constexpr uint64_t PAGE_SIZE = 4_KiB;
+using pmm::PAGE_SIZE;
 constexpr uint64_t PAGE_MASK = ~(PAGE_SIZE - 1);
 
 // direct map: 物理メモリ全体を高位にマップした領域のベース
