@@ -56,7 +56,7 @@ extern "C"
         __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(count) : : "memory");
         return dest;
     }
-    
+
     int memcmp(const void *lhs, const void *rhs, std::size_t count)
     {
         const auto *a = static_cast<const unsigned char *>(lhs);
