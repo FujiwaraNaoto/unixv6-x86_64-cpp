@@ -5,6 +5,7 @@
 #include "console.hpp"
 #include "enum_util.hpp"
 #include "asm/irqflags.hpp"
+#include "scheduler.hpp"
 #include <cstdint>
 
 
@@ -169,10 +170,20 @@ void isr_common_handler(register_state_t *regs)
 namespace
 {
 uint64_t timer_ticks = 0;
+
+// 割り込まれたときの CS の下位 2 bit が、そのときの特権レベル (CPL)。
+constexpr uint64_t kPrivilegeLevelMask = 0x3;
+constexpr uint64_t kUserPrivilegeLevel = 3; // リング3
+
+// リング3 (ユーザーモード) を実行中に割り込まれたか
+bool interrupted_in_user_mode(const irq_frame_t *frame)
+{
+    return (frame->cs & kPrivilegeLevelMask) == kUserPrivilegeLevel;
+}
 } // namespace
 
 // ─── IRQ ハンドラ ─────────────────────
-extern "C" void irq0_handler()
+extern "C" void irq0_handler(const irq_frame_t *frame)
 {
     // IRQ0: タイマ
     timer_ticks++;
@@ -185,9 +196,17 @@ extern "C" void irq0_handler()
 #endif
     }
     pic::send_eoi(0);
-    // 注意: 割り込みゲートでは IF=0 で入るため、ここから yield()/switch_context
-    // を呼ぶと IF が落ちたまま別プロセスへ移り、以降の割り込みが止まる。
-    // スケジューリングは各スレッドが自分で yield() を呼ぶ協調型に任せる。
+
+    // リング3 から割り込まれたときだけ、別のプロセスへ切り替える (プリエンプション)。
+    // - 割り込みゲートなので IF=0 のまま切り替わるが、切り替え先はどれも自分で IF を戻す
+    //   (この経路なら iretq、sleep() なら irq_enable()、fork の子なら sysret が r11 から戻す)
+    // - リング0 で割り込まれたときは切り替えない。カーネルのデータはロックで守っていないので、
+    //   処理の途中で別のプロセスに割り込まれると壊れる。カーネルの中は従来どおり協調型
+    // EOI は切り替える前に送る。送らないと、戻ってくるまで次のタイマ割り込みが来ない。
+    if (interrupted_in_user_mode(frame))
+    {
+        scheduler::tick();
+    }
 }
 
 extern "C" void irq_handler(uint64_t irq_number)

@@ -7,10 +7,18 @@
 #include "asm/syscall.hpp"
 #include <cstdint>
 #include <limits>
-
+#include "embedded_program.hpp"
+#include "usermode.hpp"
+#include "types.hpp"
+#include <cstddef>
+#include <cstring>
+#include <optional>
 
 namespace
 {
+
+constexpr size_t kMaxExecPath = 64; // NULLを含みexecに渡せるパスの長さ
+
 // システムコールの出力先。SystemCall::init() で登録される。
 // syscall_dispatch は引数で受け取れないので、ここに保持する。
 // syscall は init() で有効にするので、登録前に dispatch が走ることはない。
@@ -80,6 +88,34 @@ long sys_wait(uint64_t status_ptr)
     }
     return static_cast<long>(pid->value);
 }
+
+long sys_exec(uint64_t path_ptr)
+{
+
+    char path[kMaxExecPath];
+    // ユーザー空間の文字列を NUL まで写す。NUL が無ければ長すぎるのでエラー
+    // TODO: path_ptr がユーザー空間を指しているかを確かめていない (uaccess を入れたら置き換える)
+    const char *user_path = reinterpret_cast<const char *>(path_ptr);
+
+    const size_t len = strlen(user_path);
+    if (len >= kMaxExecPath)
+        return kError;
+
+    memcpy(path, user_path, len + 1);
+
+    const std::optional<EmbeddedProgram> program = find_embedded_program(path);
+    if (!program)
+    {
+        return kError;
+    }
+    if (!usermode::arch_exec(process::current_process(), program->data, program->size))
+    {
+        return kError;
+    }
+    // 失敗したら-1
+    return -1;
+}
+
 } // namespace
 
 namespace SystemCall
@@ -101,6 +137,8 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_wait(a1);
         case SyscallNo::kExit:
             return sys_exit(a1);
+        case SyscallNo::kExec:
+            return sys_exec(a1);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);

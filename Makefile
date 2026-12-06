@@ -85,19 +85,19 @@ INC_DIRS = $(ARCH_DIR)/include $(ARCH_DIR)/include/asm \
            init kernel mm fs lib \
            drivers/block drivers/virtio drivers/pci drivers/tty drivers/tty/serial \
            drivers/video drivers/input \
-           user
+           user user/arch/$(ARCH)
 
 LDFLAGS  = -T $(ARCH_DIR)/kernel.ld -nostdlib -z max-page-size=0x1000
 NASMFLAGS = -f elf64 -I$(ARCH_DIR)/kernel
 
 ASM_SRC  = $(ARCH_DIR)/boot/boot.asm $(ARCH_DIR)/lib/io.asm $(ARCH_DIR)/kernel/isr.asm $(ARCH_DIR)/kernel/irq_helper.asm \
            $(ARCH_DIR)/kernel/switch.asm $(ARCH_DIR)/entry/syscall_entry.asm $(ARCH_DIR)/entry/syscall_helper.asm \
-           user/arch/$(ARCH)/usermode_entry.asm $(ARCH_DIR)/entry/fork_ret.asm $(ARCH_DIR)/kernel/gdt_helper.asm
+           user/arch/$(ARCH)/usermode_entry.asm $(ARCH_DIR)/entry/fork_ret.asm $(ARCH_DIR)/kernel/gdt_helper.asm \
+           kernel/embedded_programs.asm
 CPP_SRC  = init/main.cpp \
            $(wildcard $(ARCH_DIR)/*/*.cpp) \
            $(wildcard init/init.cpp fs/*.cpp kernel/*.cpp mm/*.cpp lib/*.cpp) \
            $(wildcard drivers/*/*.cpp drivers/*/*/*.cpp) \
-           $(wildcard user/*.cpp user/lib/*.cpp user/arch/$(ARCH)/*.cpp) \
            $(TEST_SRC)
 
 OBJ_DIR  = build/$(BUILD_NAME)
@@ -108,6 +108,41 @@ OBJS     = $(ASM_OBJ) $(CPP_OBJ)
 DEPS     = $(CPP_OBJ:.o=.d)
 
 KERNEL   = $(OBJ_DIR)/kernel.elf
+
+# ─── ユーザープログラム ──────────────────────────────────
+# カーネルとは別の静的 ELF。user/user.ld で 0x400000 にリンクし、
+# kernel/embedded_programs.asm が incbin でカーネルに埋め込む。
+#   make user-progs   … build/user/bin/*.elf を作る
+#
+# user/lib/ は全プログラムにリンクする。カーネルには入れない。
+# syscall 命令は user/arch/$(ARCH)/user_syscall.hpp にあり、カーネルのテスト (.user の経路) と共用する。
+#
+# カーネルとの違い:
+#   -mcmodel=small … 低位 2GiB にリンクするので kernel モデルは使えない
+#   red zone を許す … syscall_entry はすぐカーネルスタックへ移り、割り込みも TSS の RSP0 へ移るので、
+#                     ユーザースタックの rsp より下は壊されない
+# 同じもの:
+#   -mno-sse など   … コンテキストスイッチで FPU/SSE のレジスタを保存していないので、ユーザーも使えない
+USER_OBJ_DIR = build/user
+USER_CFLAGS  = -m64 -std=c++20 -g \
+               -ffreestanding -fno-stack-protector -fno-builtin \
+               -fno-exceptions -fno-rtti -fno-asynchronous-unwind-tables \
+               -nostdlib -nostdinc \
+               -Wall -Wextra -O2 \
+               -Werror=return-type -Werror=uninitialized \
+               -mcmodel=small -fno-pic -fno-pie \
+               -mno-mmx -mno-sse -mno-sse2 \
+               -MMD -MP \
+               -Iuser/lib -Iuser/arch/$(ARCH) -Ikernel $(STD_INC)
+USER_LDFLAGS = -T user/user.ld -nostdlib -static -z max-page-size=0x1000 -z noexecstack
+
+USER_LIB_OBJ = $(USER_OBJ_DIR)/user/lib/crt0.o \
+               $(patsubst %.cpp,$(USER_OBJ_DIR)/%.o,$(wildcard user/lib/*.cpp))
+USER_PROGS   = $(patsubst user/bin/%.cpp,$(USER_OBJ_DIR)/bin/%.elf,$(wildcard user/bin/*.cpp))
+# パターンルールの途中でできる .o は、make が「中間ファイル」とみなしてビルド後に消す。
+# 消えると毎回作り直しになるので残させる
+.SECONDARY: $(USER_LIB_OBJ) $(patsubst user/bin/%.cpp,$(USER_OBJ_DIR)/user/bin/%.o,$(wildcard user/bin/*.cpp))
+USER_DEPS    = $(patsubst %.cpp,$(USER_OBJ_DIR)/%.d,$(wildcard user/lib/*.cpp user/bin/*.cpp))
 
 
 fs.img :
@@ -128,7 +163,7 @@ QEMU_GUI       = $(QEMU_COMMON) -display gtk -serial file:serial.log
 
 QEMU_GDB_FLAGS = $(QEMU_TERM) -s -S
 
-.PHONY: all iso run run-vscode run-gui run-gdb tests tests-build tests-gui tests-gdb clean format include-check
+.PHONY: all iso run run-vscode run-gui run-gdb tests tests-build tests-gui tests-gdb clean format include-check user-progs
 
 all: $(KERNEL)
 iso: $(ISO)
@@ -196,6 +231,25 @@ $(ISO): $(KERNEL)
 	$(GRUB) -o $@ $(ISO_DIR)
 	@echo ">>> ISO ready: $@"
 
+user-progs: $(USER_PROGS)
+
+# embedded_programs.asm は ELF を incbin で取り込むので、ELF が変わったら組み立て直す
+$(OBJ_DIR)/kernel/embedded_programs.o: $(USER_PROGS)
+
+$(USER_OBJ_DIR)/%.o: %.asm
+	@mkdir -p $(@D)
+	$(NASM) -f elf64 -o $@ $<
+
+$(USER_OBJ_DIR)/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c -o $@ $<
+
+# プログラム 1 つにつき .cpp 1 つ。必要になったら複数ファイルに広げる
+$(USER_OBJ_DIR)/bin/%.elf: $(USER_OBJ_DIR)/user/bin/%.o $(USER_LIB_OBJ) user/user.ld
+	@mkdir -p $(@D)
+	$(LD) $(USER_LDFLAGS) -o $@ $(USER_LIB_OBJ) $<
+	@echo ">>> user program ready: $@"
+
 clean:
 	rm -rf build iso unixv6.iso unixv6-tests.iso unixv6-tests-*.iso qemu.log serial.log
 
@@ -218,3 +272,4 @@ include-check:
 # ヘッダを変えたとき、それをインクルードしている .cpp も再コンパイルされる。
 # 先頭の - で、初回ビルドなど .d がまだ無いときもエラーにしない。
 -include $(DEPS)
+-include $(USER_DEPS)

@@ -7,8 +7,12 @@
 #include "units.hpp"
 #include "bitmask_enum.hpp"
 
-constexpr uint64_t PAGE_SIZE = 4_KiB;
+// ページサイズの定義は pmm 側の 1 つだけ。ここでは名前を持ち込むだけ。
+using pmm::PAGE_SIZE;
 constexpr uint64_t PAGE_MASK = ~(PAGE_SIZE - 1);
+
+// ユーザー空間の上限。プロセスごとの領域は PML4[0] 配下 (0 〜 512GiB=2^39) だけ。
+constexpr uint64_t USER_SPACE_END = 512_GiB;
 
 // direct map: 物理メモリ全体を高位にマップした領域のベース
 constexpr uint64_t DIRECT_MAP_BASE = 0xFFFF800000000000ULL;
@@ -27,6 +31,13 @@ inline uint64_t virt_to_phys_direct(uint64_t virt)
 
 namespace vmm
 {
+
+// ユーザーのページに対してのアクセスフラグ
+enum class UserAccess
+{
+    Read  = 0,
+    Write = 1,
+};
 
 // Intel SDM Volume 3A, Chapter 4 "Paging"
 enum class PageFlag : uint64_t
@@ -105,6 +116,9 @@ class VirtualMemoryManager final
     void free_user_pages(PhysicalAddress pml4_phys);
 
     void destroy_address_space(PhysicalAddress pml4_phys);
+
+    PhysicalAddress
+    user_virtual_to_physical(PhysicalAddress pml4_phys, PageVirtualAddress virtual_address, UserAccess access) const;
 
 
   private:

@@ -1,8 +1,10 @@
 #ifndef KERNEL_USERMODE_HPP
 #define KERNEL_USERMODE_HPP
+#include <cstddef>
 #include <cstdint>
 #include "address.hpp"
 #include "vmm.hpp"
+#include "process.hpp"
 
 namespace usermode
 {
@@ -16,7 +18,8 @@ constexpr uint64_t kUserStackTop = kUserStack.address + PAGE_SIZE - 16;
 // pml4 のアドレス空間に .user セクションとユーザースタック (1 ページ) をマップする。失敗したら false。
 [[nodiscard]] bool map_user_space(PhysicalAddress pml4);
 
-[[noreturn]] void enter(uint64_t entry_point, uint64_t stack_pointer);
+
+bool arch_exec(Process *self, const uint8_t *image, size_t size);
 
 } // namespace usermode
 

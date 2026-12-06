@@ -57,6 +57,20 @@ extern "C"
         return dest;
     }
 
+    int memcmp(const void *lhs, const void *rhs, std::size_t count)
+    {
+        const auto *a = static_cast<const unsigned char *>(lhs);
+        const auto *b = static_cast<const unsigned char *>(rhs);
+        for (std::size_t i = 0; i < count; i++)
+        {
+            if (a[i] != b[i])
+            {
+                return a[i] < b[i] ? -1 : 1;
+            }
+        }
+        return 0;
+    }
+
     // IConsole::puts() の __builtin_strlen が -fno-builtin 下で呼び出しを生成する。
     std::size_t strlen(const char *s)
     {
@@ -82,6 +96,18 @@ extern "C"
             dest[i] = '\0';
         }
         return dest;
+    }
+
+    // 埋め込みプログラムの名前引き (find_embedded_program) で使う。
+    // 違う文字が出たらその差を、同じなら 0 を返す (unsigned char として比べるのが strcmp の仕様)。
+    int strcmp(const char *lhs, const char *rhs)
+    {
+        while (*lhs != '\0' && *lhs == *rhs)
+        {
+            lhs++;
+            rhs++;
+        }
+        return static_cast<unsigned char>(*lhs) - static_cast<unsigned char>(*rhs);
     }
 
     // 領域が重なる場合も正しく動くコピー。
