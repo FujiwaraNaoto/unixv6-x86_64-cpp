@@ -3,7 +3,6 @@
 #include "inode.hpp"
 #include "types.hpp"
 
-#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -33,11 +32,8 @@ bool is_name_equal(const char (&entry_name)[DIRECTORY_NAME_SIZE], std::string_vi
 {
     if (name.size() > DIRECTORY_NAME_SIZE)
         return false;
-    for (size_t i = 0; i < name.size(); i++)
-    {
-        if (entry_name[i] != name[i])
-            return false;
-    }
+    if (std::memcmp(entry_name, name.data(), name.size()) != 0)
+        return false;
     return name.size() == DIRECTORY_NAME_SIZE || entry_name[name.size()] == '\0';
 }
 
