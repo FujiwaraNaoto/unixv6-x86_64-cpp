@@ -24,22 +24,25 @@ namespace elf{
 
         bool validate_header(const Elf64_Ehdr &header,size_t size){
 
-            if(memcmp(header.e_ident,kMagic,sizeof(kMagic))!=0){
+            // カーネルには memcmp の実体が無いので 1 バイトずつ比べる
+            for(size_t i=0;i<sizeof(kMagic);i++){
+                if(header.e_ident[i]!=kMagic[i]){
+                    return false;
+                }
+            }
+
+            if(header.e_ident[kIdentClass]!=kClass64 || header.e_ident[kIdentData]!=kLittleEndian){
+                return false;
+            }
+            if(header.e_type!=kTypeExec || header.e_machine != kMachineX64){
                 return false;
             }
 
-            if(header.e_ident[kIdentClass]!=kClass64 || header.e_ident[kIdentClass]!=kLittleEndian){
-                return false;
-            }
-            if(header.e_type!=kTypeExec || header.e_type != kMachineX64){
-                return false;
-            }
-
-            if(header.e_phentsize != sizeof(Elf64_Ehdr)){
+            if(header.e_phentsize != sizeof(Elf64_Phdr)){
                 return false;
             }
             
-            const uint64_t table_size = static_cast<uint64_t>(header.e_phnum)*sizeof(Elf64_Ehdr);
+            const uint64_t table_size = static_cast<uint64_t>(header.e_phnum)*sizeof(Elf64_Phdr);
             return header.e_phoff <= size && table_size <= size - header.e_phoff;
         }
 
@@ -103,7 +106,8 @@ namespace elf{
             return true;
         }
 
-    }
+
+    }// end namespace
 
     
 
@@ -121,7 +125,7 @@ namespace elf{
         }
 
         bool entry_is_executable = false;
-        for(uint16_t i=0;i<header.e_phoff;i++){
+        for(uint16_t i=0;i<header.e_phnum;i++){
             const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
             if (segment.p_type != kSegmentLoad)
                 continue;
