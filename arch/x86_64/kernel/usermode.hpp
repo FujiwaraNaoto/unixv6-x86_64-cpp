@@ -11,7 +11,7 @@ namespace usermode
 constexpr PageVirtualAddress kUserStack{0x600000};
 
 // usermode::enter() に渡すスタックポインタ (16 バイト境界に揃える)。
-constexpr uint64_t kUserStackTop = kUserStack.address + PAGE_SIZE - 16;
+constexpr uint64_t kUserStackTop = kUserStack.address + vmm::PAGE_SIZE - 16;
 
 // pml4 のアドレス空間に .user セクションとユーザースタック (1 ページ) をマップする。失敗したら false。
 [[nodiscard]] bool map_user_space(PhysicalAddress pml4);

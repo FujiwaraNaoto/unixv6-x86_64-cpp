@@ -7,9 +7,6 @@
 #include "units.hpp"
 #include "bitmask_enum.hpp"
 
-constexpr uint64_t PAGE_SIZE = 4_KiB;
-constexpr uint64_t PAGE_MASK = ~(PAGE_SIZE - 1);
-
 // direct map: 物理メモリ全体を高位にマップした領域のベース
 constexpr uint64_t DIRECT_MAP_BASE = 0xFFFF800000000000ULL;
 
@@ -27,6 +24,9 @@ inline uint64_t virt_to_phys_direct(uint64_t virt)
 
 namespace vmm
 {
+
+constexpr uint64_t PAGE_SIZE = 4_KiB;
+constexpr uint64_t PAGE_MASK = ~(PAGE_SIZE - 1);
 
 // Intel SDM Volume 3A, Chapter 4 "Paging"
 enum class PageFlag : uint64_t

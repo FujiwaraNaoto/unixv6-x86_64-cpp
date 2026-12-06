@@ -11,7 +11,7 @@ bool heap_sbrk_alloc(IConsole *console)
     auto *heap = heap::heap_ptr;
 
     void *brk0 = heap->sbrk(0);         // 現在の brk
-    void *brk1 = heap->sbrk(PAGE_SIZE); // 1ページ伸ばす
+    void *brk1 = heap->sbrk(vmm::PAGE_SIZE); // 1ページ伸ばす
     console->set_color(Color::LightGreen, Color::Black);
     console->puts("[SBRK] ");
     console->set_color(Color::LightGrey, Color::Black);
