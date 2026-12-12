@@ -1,7 +1,6 @@
 #include "usermode.hpp"
 #include "asm/user_entry.hpp"
 #include "address.hpp"
-#include "vga.hpp"
 #include "console.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
@@ -54,10 +53,10 @@ bool map_user_space(PhysicalAddress pml4)
 
 void enter(uint64_t entry, uint64_t user_stack)
 {
-    vga::vga->set_color(Color::LightGreen, Color::Black);
-    vga::vga->puts("[USER] ");
-    vga::vga->set_color(Color::LightGrey, Color::Black);
-    vga::vga->puts("entering ring 3...\n");
+    kernel_console->set_color(Color::LightGreen, Color::Black);
+    kernel_console->puts("[USER] ");
+    kernel_console->set_color(Color::LightGrey, Color::Black);
+    kernel_console->puts("entering ring 3...\n");
     enter_usermode(entry, user_stack);
 }
 
