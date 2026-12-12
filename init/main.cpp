@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <new> // IWYU pragma: keep (placement new)
 #include "address.hpp"
 #include "console.hpp"
 #include "memory_region.hpp"
@@ -64,15 +65,17 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     // そうならないよう、順序が要るものは main で明示的に構築すること。
     call_global_constructors();
 
-    vga::VGA vga_instance;
-    vga::vga = &vga_instance; // グローバルにアクセス
+    // 領域だけ用意して placement new で作る。
+    // (kernel_main は戻らないので、ローカルに置いても寿命はカーネルと同じ)
+    alignas(vga::VGA) uint8_t vga_storage[sizeof(vga::VGA)];
+    kernel_console = new (vga_storage) vga::VGA(); // グローバルにアクセス
 
-    vga::vga->puts("Hello World\n");
+    kernel_console->puts("Hello World\n");
 
     // 割り込み・例外と CPU まわりの初期化 (x86-64 では PIC / PIT、IDT、GDT と TSS)。
     // あわせて、PMM に渡す物理メモリの情報をブート情報から集める。
     BootMemoryMap memory_map;
-    if (!arch_setup(vga::vga, mb_addr, &memory_map))
+    if (!arch_setup(kernel_console, mb_addr, &memory_map))
     {
         cpu_idle();
     }
@@ -80,7 +83,7 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
                                    memory_map.usable_count,
                                    memory_map.reserved.data(),
                                    memory_map.reserved_count);
-    vmm::VirtualMemoryManager vmm_instance = vmm::VirtualMemoryManager(&pmm, vga::vga);
+    vmm::VirtualMemoryManager vmm_instance = vmm::VirtualMemoryManager(&pmm, kernel_console);
     // カーネルヒープは高位 (0xFFFFFFFF90000000〜) に置く。
     // 低位の identity map (PML4[0]) には依存しない。
     heap::Heap heap_instance(heap::KERNEL_HEAP_BASE, heap::KERNEL_HEAP_END, &pmm, &vmm_instance);
@@ -90,10 +93,10 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     heap::heap_ptr = &heap_instance; // グローバルにアクセスできるようにする
 
     auto state = pmm.get_state();
-    pmm::print_mm_state(state, vga::vga);
+    pmm::print_mm_state(state, kernel_console);
 
     // syscall の MSR (LSTAR/STAR/SFMASK) を設定する。
-    SystemCall::init(vga::vga);
+    SystemCall::init(kernel_console);
 
     keyboard::initialize();
 
@@ -114,7 +117,7 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     // ディスクに読み書きするので、BufferCache / FileSystem より先に初期化する。
     if (!VirtIOBlock::initialize(resolve_physical))
     {
-        vga::vga->puts("VirtIO block device initialization failed\n");
+        kernel_console->puts("VirtIO block device initialization failed\n");
         cpu_idle();
     }
 
@@ -125,7 +128,7 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
 
     if (not BufferCache::initialize(device))
     {
-        vga::vga->puts("BufferCache initialization failed\n");
+        kernel_console->puts("BufferCache initialization failed\n");
         cpu_idle();
     }
     // block_store を渡さずに FileSystem::initialize() を呼んだときの既定値。
@@ -137,14 +140,14 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     // 置かず、ここで作る。kernel_main は返らないので、以降の全アクセスより長生きする。
     // (状態を持たないので、参照先は initialize() で登録したキャッシュとデバイス)
     BufferCache::BlockStore block_store;
-    if (not FileSystem::initialize(VirtIOBlock::capacity(), &block_store, vga::vga))
+    if (not FileSystem::initialize(VirtIOBlock::capacity(), &block_store, kernel_console))
     {
-        vga::vga->puts("FileSystem initialization failed\n");
+        kernel_console->puts("FileSystem initialization failed\n");
         cpu_idle();
     }
 #ifdef ENABLE_TESTS
     // 各機能の動作確認 (どのテストを走らせるかは tests/tests.cpp で切り替える)
-    tests::run_all(vga::vga);
+    tests::run_all(kernel_console);
 #else
     process::create_init_process(InitProcess::init_func);
 #endif

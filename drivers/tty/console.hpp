@@ -72,4 +72,8 @@ class NullConsole final : public IConsole
 // main で明示的に構築することで、初期化順序の問題を避ける。
 inline NullConsole *null_console = nullptr;
 
+// カーネルが文字を出す画面のコンソール
+// 実体は kernel_main が作り、このポインタに設定する
+inline IConsole *kernel_console = nullptr;
+
 #endif // CONSOLE_HPP

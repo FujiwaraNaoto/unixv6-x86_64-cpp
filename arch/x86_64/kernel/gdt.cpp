@@ -2,7 +2,6 @@
 #include <cstdint>
 #include <cstring>
 #include <array>
-#include "vga.hpp"
 #include "console.hpp"
 
 namespace
@@ -196,10 +195,10 @@ void initialize_gdt()
     // TSS を Task Register にロード
     LoadTR(gdt::SegmentSelector::kTSS);
 
-    vga::vga->set_color(Color::LightGreen, Color::Black);
-    vga::vga->puts("[GDT]  ");
-    vga::vga->set_color(Color::LightGrey, Color::Black);
-    vga::vga->puts("rebuilt with user segments + TSS\n");
+    kernel_console->set_color(Color::LightGreen, Color::Black);
+    kernel_console->puts("[GDT]  ");
+    kernel_console->set_color(Color::LightGrey, Color::Black);
+    kernel_console->puts("rebuilt with user segments + TSS\n");
 }
 
 void set_kernel_stack(uint64_t rsp0)
