@@ -17,6 +17,9 @@ namespace elf
 namespace
 {
 
+// ユーザー空間は PML4[0] の配下 (512GiB) だけ。fork の複製も終了時の解放もここしか見ない。
+constexpr uint64_t USER_SPACE_END = 1ULL << 39;
+
 template <typename T>
 T read_at(const uint8_t *image, uint64_t offset)
 {
@@ -28,7 +31,7 @@ T read_at(const uint8_t *image, uint64_t offset)
 bool validate_header(const Elf64_Ehdr &header, size_t size)
 {
 
-    if (memcmp(header.e_ident, kMagic, sizeof(kMagic)) == 0)
+    if (memcmp(header.e_ident, kMagic, sizeof(kMagic)) != 0)
     {
         return false;
     }
@@ -80,13 +83,8 @@ bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &
         flags = flags | PageFlag::Writable;
     }
 
-    for (Elf64_Addr page = start & PAGE_MASK; page < mem_end; page += PAGE_SIZE)
+    for (Elf64_Addr page = start & PAGE_MASK; page < mem_end; page += vmm::PAGE_SIZE)
     {
-        if (vmm_ptr->user_virtual_to_physical(pml4, PageVirtualAddress{page}, UserAccess::Read))
-        {
-            return false;
-        }
-
         const PhysicalAddress phys = pmm_ptr->allocate();
         if (!phys)
         {
@@ -95,11 +93,11 @@ bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &
 
         // 確保したページには前の持ち主のデータが残っている。ユーザーに見せないよう、先に全部消す
         auto *dest = reinterpret_cast<uint8_t *>(phys_to_virt(*phys.address));
-        memset(dest, 0, PAGE_SIZE);
+        memset(dest, 0, vmm::PAGE_SIZE);
 
         // このページと [start, file_end) が重なる部分だけを写す。残りはゼロのまま (= .bss)
         const Elf64_Addr copy_start = (page > start) ? page : start;
-        const Elf64_Addr copy_end   = (page + PAGE_SIZE < file_end) ? page + PAGE_SIZE : file_end;
+        const Elf64_Addr copy_end   = (page + vmm::PAGE_SIZE < file_end) ? page + vmm::PAGE_SIZE : file_end;
         if (copy_start < copy_end)
         {
             memcpy(dest + (copy_start - page), image + segment.p_offset + (copy_start - start), copy_end - copy_start);
@@ -124,15 +122,24 @@ bool validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
         return false;
     }
 
-    bool entry_is_executable = false;
+    bool entry_is_executable = false; // e_entry が実行可能なセグメントの中にあるか
+    uint64_t used_end        = 0;     // ここまでのセグメントが使うページの終わり
     for (uint16_t i = 0; i < header.e_phnum; i++)
     {
         const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
-        if (segment.p_type != kSegmentLoad)
+        if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
             continue;
         if (!validate_segment(segment, size))
             return false;
-        if ((segment.p_flags & kSegmentExecute))
+
+        // PT_LOAD は p_vaddr の昇順に並ぶ (ELF の仕様)。前のセグメントと同じページを使うものは、
+        // マップを上書きして前のページを失うので受け付けない。
+        if ((segment.p_vaddr & PAGE_MASK) < used_end)
+            return false;
+        const uint64_t segment_end = segment.p_vaddr + segment.p_memsz;
+        used_end                   = (segment_end + vmm::PAGE_SIZE - 1) & PAGE_MASK;
+
+        if ((segment.p_flags & kSegmentExecute) && header.e_entry >= segment.p_vaddr && header.e_entry < segment_end)
             entry_is_executable = true;
     }
     return entry_is_executable;
@@ -151,7 +158,7 @@ std::optional<uint64_t> load(PhysicalAddress pml4, const uint8_t *image, size_t 
 
     const Elf64_Ehdr header = read_at<Elf64_Ehdr>(image, 0);
 
-    if (validate_elf(header, image, size))
+    if (!validate_elf(header, image, size))
     {
         return std::nullopt;
     }
