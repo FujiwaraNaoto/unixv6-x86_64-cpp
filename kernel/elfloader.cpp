@@ -1,12 +1,12 @@
 
 #include "elfloader.hpp"
-#include <optional>
 #include "elf.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
 #include <cstring>
 #include <cstdint>
 #include "address.hpp"
+#include "result.hpp"
 
 using namespace vmm;
 using namespace pmm;
@@ -28,49 +28,57 @@ T read_at(const uint8_t *image, uint64_t offset)
     return value;
 }
 
-bool validate_header(const Elf64_Ehdr &header, size_t size)
+Result<void, LoadError> validate_header(const Elf64_Ehdr &header, size_t size)
 {
 
     if (memcmp(header.e_ident, kMagic, sizeof(kMagic)) != 0)
     {
-        return false;
+        return LoadError::kNotElf;
     }
 
 
     if (header.e_ident[kIdentClass] != kClass64 || header.e_ident[kIdentData] != kLittleEndian)
     {
-        return false;
+        return LoadError::kUnsupported;
     }
     if (header.e_type != kTypeExec || header.e_machine != kMachineX64)
     {
-        return false;
+        return LoadError::kUnsupported;
     }
 
     if (header.e_phentsize != sizeof(Elf64_Phdr))
     {
-        return false;
+        return LoadError::kBadProgramHeader;
     }
 
     const uint64_t table_size = static_cast<uint64_t>(header.e_phnum) * sizeof(Elf64_Phdr);
-    return header.e_phoff <= size && table_size <= size - header.e_phoff;
+    if (header.e_phoff > size || table_size > size - header.e_phoff)
+    {
+        return LoadError::kBadProgramHeader;
+    }
+    return {};
 }
 
-bool validate_segment(const Elf64_Phdr &segment, size_t size)
+Result<void, LoadError> validate_segment(const Elf64_Phdr &segment, size_t size)
 {
     if (segment.p_filesz > segment.p_memsz)
     {
-        return false;
+        return LoadError::kBadSegment;
     }
     if (segment.p_offset > size || segment.p_filesz > size - segment.p_offset)
     {
-        return false;
+        return LoadError::kBadSegment;
     }
 
-    return segment.p_vaddr < USER_SPACE_END && segment.p_memsz <= USER_SPACE_END - segment.p_vaddr;
+    if (segment.p_vaddr >= USER_SPACE_END || segment.p_memsz > USER_SPACE_END - segment.p_vaddr)
+    {
+        return LoadError::kBadSegment;
+    }
+    return {};
 }
 
 
-bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &segment)
+Result<void, LoadError> load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &segment)
 {
     const Elf64_Addr start    = segment.p_vaddr;
     const Elf64_Addr file_end = start + segment.p_filesz;
@@ -88,7 +96,7 @@ bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &
         const PhysicalAddress phys = pmm_ptr->allocate();
         if (!phys)
         {
-            return false;
+            return LoadError::kOutOfMemory;
         }
 
         // 確保したページには前の持ち主のデータが残っている。ユーザーに見せないよう、先に全部消す
@@ -106,20 +114,20 @@ bool load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &
         if (!vmm_ptr->map_page_in(pml4, PageVirtualAddress{page}, phys, flags))
         {
             pmm_ptr->free(phys);
-            return false;
+            return LoadError::kOutOfMemory;
         }
     }
 
-    return true;
+    return {};
 }
 
 
-bool validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
+Result<void, LoadError> validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
 {
 
-    if (!validate_header(header, size))
+    if (const auto result = validate_header(header, size); !result)
     {
-        return false;
+        return result;
     }
 
     bool entry_is_executable = false; // e_entry が実行可能なセグメントの中にあるか
@@ -129,38 +137,44 @@ bool validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
         const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
         if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
             continue;
-        if (!validate_segment(segment, size))
-            return false;
+        if (const auto result = validate_segment(segment, size); !result)
+            return result;
 
         // PT_LOAD は p_vaddr の昇順に並ぶ (ELF の仕様)。前のセグメントと同じページを使うものは、
         // マップを上書きして前のページを失うので受け付けない。
         if ((segment.p_vaddr & PAGE_MASK) < used_end)
-            return false;
+            return LoadError::kSegmentOverlap;
         const uint64_t segment_end = segment.p_vaddr + segment.p_memsz;
         used_end                   = (segment_end + vmm::PAGE_SIZE - 1) & PAGE_MASK;
 
         if ((segment.p_flags & kSegmentExecute) && header.e_entry >= segment.p_vaddr && header.e_entry < segment_end)
             entry_is_executable = true;
     }
-    return entry_is_executable;
+    if (!entry_is_executable)
+        return LoadError::kBadEntry;
+    return {};
 }
 
 } // end namespace
 
 
-std::optional<uint64_t> load(PhysicalAddress pml4, const uint8_t *image, size_t size)
+Result<uint64_t, LoadError> load(PhysicalAddress pml4, const uint8_t *image, size_t size)
 {
 
-    if (!pml4 || image == nullptr || size < sizeof(Elf64_Ehdr))
+    if (!pml4 || image == nullptr)
     {
-        return std::nullopt;
+        return LoadError::kInvalidArgument;
+    }
+    if (size < sizeof(Elf64_Ehdr))
+    {
+        return LoadError::kNotElf;
     }
 
     const Elf64_Ehdr header = read_at<Elf64_Ehdr>(image, 0);
 
-    if (!validate_elf(header, image, size))
+    if (const auto result = validate_elf(header, image, size); !result)
     {
-        return std::nullopt;
+        return result.error();
     }
 
 
@@ -170,9 +184,9 @@ std::optional<uint64_t> load(PhysicalAddress pml4, const uint8_t *image, size_t 
         if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
             continue;
 
-        if (!load_segment(pml4, image, segment))
+        if (const auto result = load_segment(pml4, image, segment); !result)
         {
-            return std::nullopt;
+            return result.error();
         }
     }
     return header.e_entry;
