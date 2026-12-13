@@ -5,7 +5,7 @@
 #include <cstdint>
 #include "address.hpp"
 #include "result.hpp"
-
+#include "elf.hpp"
 namespace elf
 {
 
@@ -29,7 +29,7 @@ enum class LoadError : uint8_t
 // - pml4 は、ELF を置く範囲に何もマップされていないアドレス空間であること (既存のマップは調べない)。
 // - 失敗したとき、途中までマップしたページは残る。呼び出し側が destroy_address_space() で pml4 ごと片付ける。
 // - ユーザースタックは用意しない。
-Result<uint64_t, LoadError> load(PhysicalAddress pml4, const uint8_t *image, size_t size);
+Result<Elf64_Addr, LoadError> load(PhysicalAddress pml4, const uint8_t *image, size_t size);
 
 } // namespace elf
 

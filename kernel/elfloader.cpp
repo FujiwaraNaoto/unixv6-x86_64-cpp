@@ -158,7 +158,7 @@ Result<void, LoadError> validate_elf(const Elf64_Ehdr &header, const uint8_t *im
 } // end namespace
 
 
-Result<uint64_t, LoadError> load(PhysicalAddress pml4, const uint8_t *image, size_t size)
+Result<Elf64_Addr, LoadError> load(PhysicalAddress pml4, const uint8_t *image, size_t size)
 {
 
     if (!pml4 || image == nullptr)
