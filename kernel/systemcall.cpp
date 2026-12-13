@@ -95,15 +95,17 @@ long sys_exec(uint64_t name_ptr)
     // exec は呼び出し元のアドレス空間を捨てるので、名前は先にカーネルへ写しておく。
     // TODO: name_ptr がユーザー空間を指しているかを確かめていない (sys_read / sys_write と同じ)
     const char *user_name = reinterpret_cast<const char *>(name_ptr);
-    const size_t length = strlen(user_name);
-    if(length >= kMaxProgramName){
+    const size_t length   = strlen(user_name);
+    if (length >= kMaxProgramName)
+    {
         return kError;
     }
     char name[kMaxProgramName];
     memcpy(name, user_name, length);
 
     const EmbeddedProgram *program = find_embedded_program(std::string_view(name, length));
-    if (program == nullptr){
+    if (program == nullptr)
+    {
         return kError;
     }
 

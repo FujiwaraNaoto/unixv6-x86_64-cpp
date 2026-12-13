@@ -10,6 +10,6 @@ namespace usermode
 {
 bool arch_enter_user(Process *self, void (*entry)());
 Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size_t size);
-}
+} // namespace usermode
 
 #endif // ASM_USER_ENTRY_HPP

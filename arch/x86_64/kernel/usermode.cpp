@@ -117,8 +117,8 @@ Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size
     // CR3 を替えても実行は続く
     const PhysicalAddress old_pml4 = self->page_table_root;
     self->page_table_root          = new_pml4;
-    vmm::vmm_ptr->switch_address_space(new_pml4);
-    vmm::vmm_ptr->destroy_address_space(old_pml4);
+    vmm_ptr->switch_address_space(new_pml4);
+    vmm_ptr->destroy_address_space(old_pml4);
 
     // sysret で新しいプログラムの先頭へ降りるよう、TrapFrame を作り直す。
     // 前のプログラムのレジスタは残さない
