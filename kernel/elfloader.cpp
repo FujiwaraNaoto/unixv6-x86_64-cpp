@@ -19,6 +19,7 @@ namespace
 
 // ユーザー空間は PML4[0] の配下 (512GiB) だけ。fork の複製も終了時の解放もここしか見ない。
 constexpr uint64_t USER_SPACE_END = 1ULL << 39;
+using Status = Result<void, LoadError>;
 
 template <typename T>
 T read_at(const uint8_t *image, uint64_t offset)
@@ -122,7 +123,7 @@ Result<void, LoadError> load_segment(PhysicalAddress pml4, const uint8_t *image,
 }
 
 
-Result<void, LoadError> validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
+Status validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
 {
 
     if (const auto result = validate_header(header, size); !result)
