@@ -59,22 +59,22 @@ Result<void, LoadError> validate_header(const Elf64_Ehdr &header, size_t size)
     return {};
 }
 
-Result<void, LoadError> validate_segment(const Elf64_Phdr &segment, size_t size)
+bool is_valid_segment(const Elf64_Phdr &segment, size_t size)
 {
     if (segment.p_filesz > segment.p_memsz)
     {
-        return LoadError::kBadSegment;
+        return false;
     }
     if (segment.p_offset > size || segment.p_filesz > size - segment.p_offset)
     {
-        return LoadError::kBadSegment;
+        return false;
     }
 
     if (segment.p_vaddr >= USER_SPACE_END || segment.p_memsz > USER_SPACE_END - segment.p_vaddr)
     {
-        return LoadError::kBadSegment;
+        return false;
     }
-    return {};
+    return true;
 }
 
 
@@ -137,8 +137,8 @@ Result<void, LoadError> validate_elf(const Elf64_Ehdr &header, const uint8_t *im
         const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
         if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
             continue;
-        if (const auto result = validate_segment(segment, size); !result)
-            return result;
+        if (!is_valid_segment(segment, size))
+            return LoadError::kBadSegment;
 
         // PT_LOAD は p_vaddr の昇順に並ぶ (ELF の仕様)。前のセグメントと同じページを使うものは、
         // マップを上書きして前のページを失うので受け付けない。
