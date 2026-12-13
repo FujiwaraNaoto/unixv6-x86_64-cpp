@@ -29,7 +29,7 @@ T read_at(const uint8_t *image, uint64_t offset)
     return value;
 }
 
-Result<void, LoadError> validate_header(const Elf64_Ehdr &header, size_t size)
+Status validate_header(const Elf64_Ehdr &header, size_t size)
 {
 
     if (memcmp(header.e_ident, kMagic, sizeof(kMagic)) != 0)
