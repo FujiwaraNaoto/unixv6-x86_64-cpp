@@ -30,6 +30,11 @@
     return user_syscall(SyscallNo::kWait, reinterpret_cast<long>(status), 0, 0);
 }
 
+[[gnu::section(".user")]] int exec(const char *name)
+{
+    return user_syscall(SyscallNo::kExec, reinterpret_cast<long>(name), 0, 0);
+}
+
 // libc と同名なので include-cleaner が <cstdlib> を要求し、引数まで誤検出する
 // NOLINTBEGIN(misc-include-cleaner)
 [[gnu::section(".user")]] void exit(int code)

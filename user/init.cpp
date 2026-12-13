@@ -8,6 +8,7 @@ constexpr int kMaxArgs        = 16;
 // NOTE: ポインタで書くと.rodataに置かれてuserからアクセスしようとして保護違反となる
 [[gnu::section(".user.rodata")]] static const char kEcho[]            = "echo";
 [[gnu::section(".user.rodata")]] static const char kCommandNotFound[] = "command not found \n";
+[[gnu::section(".user.rodata")]] static const char kForkFailed[]      = "fork failed\n";
 
 
 [[noreturn, gnu::section(".user")]] void shell_main()
@@ -39,8 +40,23 @@ constexpr int kMaxArgs        = 16;
         else
         {
             char *command = argv[0];
-            put(command, strlen(command));
-            put(kCommandNotFound, strlen(kCommandNotFound));
+            const int pid = fork();
+            if (pid < 0)
+            {
+                put(kForkFailed, strlen(kForkFailed));
+                continue;
+            }
+            if (pid == 0)
+            {
+                exec(command);
+                put(command, strlen(command));
+                put(kCommandNotFound, strlen(kCommandNotFound));
+                exit(127);
+            }
+
+            int status = 0;
+            while (wait(&status) != pid)
+                continue;
         }
     }
 }
