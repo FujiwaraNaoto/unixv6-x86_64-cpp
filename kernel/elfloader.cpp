@@ -19,7 +19,7 @@ namespace
 
 // ユーザー空間は PML4[0] の配下 (512GiB) だけ。fork の複製も終了時の解放もここしか見ない。
 constexpr uint64_t USER_SPACE_END = 1ULL << 39;
-using Status = Result<void, LoadError>;
+using Status                      = Result<void, LoadError>;
 
 template <typename T>
 T read_at(const uint8_t *image, uint64_t offset)
