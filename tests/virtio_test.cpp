@@ -1,11 +1,12 @@
 #include <cstdint>
 #include <cstddef>
 #include <array>
-#include <optional>
 #include "tests.hpp"
 #include "virtioblock.hpp"
 #include "vmm.hpp"
 #include "buffer_cache.hpp"
+#include "address.hpp"
+#include "block_store.hpp"
 
 namespace tests
 {
@@ -55,18 +56,6 @@ bool report(IConsole *console, const char *name, bool ok)
     console->set_color(Color::LightGrey, Color::Black);
     console->printf("%s: %s\n", name, ok ? "OK" : "FAILED");
     return ok;
-}
-
-// 2 つのセクタの中身が同じか。
-// std::array の == は memcmp を呼ぶが、カーネルには memcmp の実体が無いので自前で比べる。
-bool same_sector(const std::array<uint8_t, SECTOR_BYTES> &a, const std::array<uint8_t, SECTOR_BYTES> &b)
-{
-    for (size_t i = 0; i < SECTOR_BYTES; i++)
-    {
-        if (a[i] != b[i])
-            return false;
-    }
-    return true;
 }
 
 } // namespace
@@ -230,13 +219,13 @@ bool virtio_block_read_write(IConsole *console)
 
     readback.fill(0);
     const bool write_ok = VirtIOBlock::write_block(sector, pattern.data()) &&
-                          VirtIOBlock::read_block(sector, readback.data()) && same_sector(readback, pattern);
+                          VirtIOBlock::read_block(sector, readback.data()) && readback == pattern;
     report(console, "write + read back", write_ok);
 
     // 3. 元に戻す
     readback.fill(0);
     const bool restore_ok = VirtIOBlock::write_block(sector, original.data()) &&
-                            VirtIOBlock::read_block(sector, readback.data()) && same_sector(readback, original);
+                            VirtIOBlock::read_block(sector, readback.data()) && readback == original;
     report(console, "restore original", restore_ok);
 
     return reads_ok && write_ok && restore_ok;

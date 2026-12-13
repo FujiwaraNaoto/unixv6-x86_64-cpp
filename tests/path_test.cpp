@@ -2,8 +2,11 @@
 #include "directory.hpp"
 #include "file_system_internal.hpp"
 #include "path.hpp"
+#include "block_store.hpp"
+#include "file_system.hpp"
+#include "inode.hpp"
 
-#include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 namespace tests
@@ -20,19 +23,6 @@ bool report(IConsole *console, const char *name, bool ok)
     return ok;
 }
 
-// std::string_view の == は memcmp を呼ぶが、カーネルには実体が無い
-bool same_name(std::string_view a, std::string_view b)
-{
-    if (a.size() != b.size())
-        return false;
-    for (size_t i = 0; i < a.size(); i++)
-    {
-        if (a[i] != b[i])
-            return false;
-    }
-    return true;
-}
-
 // path が inode_number を指しているか
 bool resolves_to(std::string_view path, InodeNumber inode_number)
 {
@@ -44,7 +34,7 @@ bool resolves_to(std::string_view path, InodeNumber inode_number)
 bool parent_is(std::string_view path, InodeNumber parent_number, std::string_view name)
 {
     auto found = FileSystem::resolve_parent(path);
-    return found && found->parent->inode_number == parent_number && same_name(found->name, name);
+    return found && found->parent->inode_number == parent_number && found->name == name;
 }
 
 // 準備: /pt_dir (ディレクトリ) と /pt_dir/file (ファイル) を作る
