@@ -20,8 +20,8 @@ extern main
 
 _start:
     xor  rbp, rbp           ; スタックトレースの終端の印 (呼び出し元が無い)
-    mov  rdi, [rsp]         ; argc
-    lea  rsi, [rsp + 8]     ; argv. argc + sizeof(int)
+    mov  rdi, [rsp]         ; 普通の関数と異なり_startは [rsp]の中身はargc
+    lea  rsi, [rsp + 8]     ; argv. argc + sizeof(uint64_t)
     and  rsp, -16           ; call の直前で 16 バイト境界にそろえる (ABI の要求)
     call main
 
