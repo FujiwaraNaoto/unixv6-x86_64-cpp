@@ -27,6 +27,6 @@ _start:
 
     movsxd  rdi, eax           ; main の戻り値を終了コードにする. 32bitを64bitレジスタに拡張しながらコピーする
     mov  rax, SYS_EXIT
-    syscall
+    syscall                    ; 通常の関数(callで呼ばれる)と異なり呼び出し元がないためreturnで戻らずexit()で戻る
 .hang:                      ; exit は戻らないはずだが、万一戻っても先へ進まない
     jmp  .hang
