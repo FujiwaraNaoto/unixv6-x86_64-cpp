@@ -18,15 +18,15 @@ constexpr uint8_t EI_MAG3 = 'F';
 
 
 constexpr uint8_t kMagic[4]     = {EI_MAGO, EI_MAG1, EI_MAG2, EI_MAG3};
-constexpr uint8_t kClass64      = 2;  // e_ident[EI_CLASS] = ELFCLASS64
-constexpr uint8_t kLittleEndian = 1;  // e_ident[EI_DATA]  = ELFDATA2LSB
-constexpr uint16_t kTypeExec    = 2;  // e_type    = ET_EXEC (位置が決まった実行ファイル)
-constexpr uint16_t kMachineX64  = 62; // e_machine = EM_X86_64
+constexpr uint8_t kClass64      = 2; // e_ident[EI_CLASS] = ELFCLASS64
+constexpr uint8_t kLittleEndian = 1; // e_ident[EI_DATA]  = ELFDATA2LSB
+constexpr uint16_t kET_EXEC = 2; // e_type    = ET_EXEC (仮想メモリアドレスが絶対値として固定されている)
+constexpr uint16_t kMachineX64 = 62; // e_machine = EM_X86_64
 
 constexpr int kIdentClass = 4; // e_ident の添字 EI_CLASS
 constexpr int kIdentData  = 5; // e_ident の添字 EI_DATA
 
-constexpr uint32_t kSegmentLoad = 1; // p_type = PT_LOAD
+constexpr uint32_t kPT_LOAD = 1; // p_type = PT_LOADのこと
 
 // p_flags
 constexpr uint32_t kSegmentExecute = 1 << 0; // PF_X
@@ -45,12 +45,12 @@ struct Elf64_Ehdr
     uint16_t e_machine;
     uint32_t e_version;
     Elf64_Addr e_entry; //最初に実行する命令の仮想アドレス
-    Elf64_Off e_phoff;
+    Elf64_Off e_phoff;  // Program Headerテーブルの開始位置
     Elf64_Off e_shoff;
     uint32_t e_flags;
     uint16_t e_ehsize;
     uint16_t e_phentsize;
-    uint16_t e_phnum;
+    uint16_t e_phnum; // Program Header内部のエントリ(セグメント)数
     uint16_t e_shentsize;
     uint16_t e_shnum;
     uint16_t e_shstrndx;

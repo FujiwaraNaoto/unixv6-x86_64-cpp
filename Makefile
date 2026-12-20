@@ -113,7 +113,7 @@ KERNEL   = $(OBJ_DIR)/kernel.elf
 
 
 # ─── ユーザープログラム (user/bin/*.cpp) ──────────────────────────
-# カーネルとは別の静的 ELF。user/user.ld で 0x400000 にリンクし、
+# カーネルとは別の静的 ELF。user/user.ld で 0x400000 にリンクし、(-fno-pieで位置独立コードを無効化)
 # kernel/embedded_programs.asm が incbin でカーネルに埋め込む。
 # プログラム 1 つにつき .cpp 1 つで、USER_LIB_SRC を全プログラムにリンクする
 # (同じソースを、カーネルの .user に入っているシェルとも共用している)。

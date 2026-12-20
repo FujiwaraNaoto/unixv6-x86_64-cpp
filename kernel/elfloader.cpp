@@ -21,6 +21,8 @@ namespace
 constexpr uint64_t USER_SPACE_END = 1ULL << 39;
 using Status                      = Result<void, LoadError>;
 
+
+//アドレス image + offsetから sizeof(T)分だけ読み取る
 template <typename T>
 T read_at(const uint8_t *image, uint64_t offset)
 {
@@ -29,6 +31,7 @@ T read_at(const uint8_t *image, uint64_t offset)
     return value;
 }
 
+// e_type=ET_EXEC 前提．これによりload()でp_vaddrをそのまま絶対アドレスとして使える
 Status validate_header(const Elf64_Ehdr &header, size_t size)
 {
 
@@ -42,7 +45,7 @@ Status validate_header(const Elf64_Ehdr &header, size_t size)
     {
         return LoadError::kUnsupported;
     }
-    if (header.e_type != kTypeExec || header.e_machine != kMachineX64)
+    if (header.e_type != kET_EXEC || header.e_machine != kMachineX64)
     {
         return LoadError::kUnsupported;
     }
@@ -79,7 +82,8 @@ bool is_valid_segment(const Elf64_Phdr &segment, size_t size)
 }
 
 
-Result<void, LoadError> load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &segment)
+// validate_header()でET_EXECを前提としており p_vaddrをそのまま絶対仮想アドレスとしてマップする
+Status load_segment(PhysicalAddress pml4, const uint8_t *image, const Elf64_Phdr &segment)
 {
     const Elf64_Addr start    = segment.p_vaddr;
     const Elf64_Addr file_end = start + segment.p_filesz;
@@ -104,7 +108,9 @@ Result<void, LoadError> load_segment(PhysicalAddress pml4, const uint8_t *image,
         auto *dest = reinterpret_cast<uint8_t *>(phys_to_virt(*phys.address));
         memset(dest, 0, vmm::PAGE_SIZE);
 
+        // p_memsz > p_fileszの時に p_memsz-p_fileszが0領域で埋められそこがbssになる
         // このページと [start, file_end) が重なる部分だけを写す。残りはゼロのまま (= .bss)
+        // https://linuxjm.sourceforge.io/html/LDP_man-pages/man5/elf.5.html の PT_LOAD
         const Elf64_Addr copy_start = (page > start) ? page : start;
         const Elf64_Addr copy_end   = (page + vmm::PAGE_SIZE < file_end) ? page + vmm::PAGE_SIZE : file_end;
         if (copy_start < copy_end)
@@ -136,7 +142,7 @@ Status validate_elf(const Elf64_Ehdr &header, const uint8_t *image, size_t size)
     for (uint16_t i = 0; i < header.e_phnum; i++)
     {
         const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
-        if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
+        if (segment.p_type != kPT_LOAD || segment.p_memsz == 0)
             continue;
         if (!is_valid_segment(segment, size))
             return LoadError::kBadSegment;
@@ -182,7 +188,7 @@ Result<Elf64_Addr, LoadError> load(PhysicalAddress pml4, const uint8_t *image, s
     for (uint16_t i = 0; i < header.e_phnum; i++)
     {
         const Elf64_Phdr segment = read_at<Elf64_Phdr>(image, header.e_phoff + i * sizeof(Elf64_Phdr));
-        if (segment.p_type != kSegmentLoad || segment.p_memsz == 0)
+        if (segment.p_type != kPT_LOAD || segment.p_memsz == 0)
             continue;
 
         if (const auto result = load_segment(pml4, image, segment); !result)
