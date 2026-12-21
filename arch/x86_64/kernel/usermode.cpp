@@ -1,11 +1,15 @@
 #include "usermode.hpp"
 #include "asm/user_entry.hpp"
+#include "asm/trapframe.hpp"
 #include "address.hpp"
 #include "console.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
 #include <cstdint>
 #include "process.hpp"
+#include "elfloader.hpp"
+#include "result.hpp"
+#include <cstring>
 
 extern "C" [[noreturn]] void enter_usermode(uint64_t entry, uint64_t user_stack);
 
@@ -13,8 +17,42 @@ extern "C" [[noreturn]] void enter_usermode(uint64_t entry, uint64_t user_stack)
 extern "C" char __user_start[];
 extern "C" char __user_end[];
 
+using namespace pmm;
+using namespace vmm;
+
 namespace usermode
 {
+namespace
+{
+// ユーザースタック (1 ページ) を確保して pml4 にマップする
+bool map_user_stack(PhysicalAddress pml4)
+{
+    const PhysicalAddress stack_phys = pmm::pmm_ptr->allocate();
+    if (!stack_phys)
+    {
+        return false;
+    }
+    // 確保したページには前の持ち主のデータが残っているので、ユーザーに見せる前に消す
+    memset(reinterpret_cast<void *>(phys_to_virt(*stack_phys.address)), 0, vmm::PAGE_SIZE);
+    if (!vmm_ptr->map_page_in(
+            pml4, usermode::kUserStack, stack_phys, PageFlag::Present | PageFlag::Writable | PageFlag::User))
+    {
+        pmm_ptr->free(stack_phys);
+        return false;
+    }
+    return true;
+}
+
+// crt0 の _start が読むスタック (System V ABI)。引数はまだ渡さないので argc = 0。
+//   [rsp]      argc = 0
+//   [rsp + 8]  argv[0] = nullptr (argv の終端)
+//   [rsp + 16] envp[0] = nullptr (envp の終端)
+// スタックのページはゼロで埋めてあるので、rsp を決めるだけでこの形になる。rsp は 16 バイト境界 (ABI の要求)。
+constexpr uint64_t kExecStackPointer = usermode::kUserStack.address + vmm::PAGE_SIZE - 32;
+
+// リング3で動き出すときの RFLAGS。IF (bit 9) と、常に 1 の予約ビット (bit 1)
+constexpr uint64_t kInitialUserRflags = 0x202;
+} // namespace
 
 bool map_user_space(PhysicalAddress pml4)
 {
@@ -28,27 +66,12 @@ bool map_user_space(PhysicalAddress pml4)
         {
             return false;
         }
-        if (!vmm::vmm_ptr->map_page_in(
-                pml4, PageVirtualAddress{va}, phys, vmm::PageFlag::Present | vmm::PageFlag::User))
+        if (!vmm_ptr->map_page_in(pml4, PageVirtualAddress{va}, phys, PageFlag::Present | PageFlag::User))
         {
             return false;
         }
     }
-
-    const PhysicalAddress stack_phys = pmm::pmm_ptr->allocate();
-    if (!stack_phys)
-    {
-        return false;
-    }
-    if (!vmm::vmm_ptr->map_page_in(pml4,
-                                   usermode::kUserStack,
-                                   stack_phys,
-                                   vmm::PageFlag::Present | vmm::PageFlag::Writable | vmm::PageFlag::User))
-    {
-        pmm::pmm_ptr->free(stack_phys);
-        return false;
-    }
-    return true;
+    return map_user_stack(pml4);
 }
 
 void enter(uint64_t entry, uint64_t user_stack)
@@ -69,5 +92,43 @@ bool arch_enter_user(Process *self, void (*entry)())
     return true;
 }
 
+
+Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size_t size)
+{
+    if (self == nullptr || self->trap_frame == nullptr)
+        return elf::LoadError::kInvalidArgument;
+
+    // 新しいアドレス空間を作り切ってから差し替える。途中で失敗しても、呼び出し元のプログラムに戻れる
+    const PhysicalAddress new_pml4 = vmm_ptr->create_address_space();
+    if (!new_pml4)
+        return elf::LoadError::kOutOfMemory;
+    const auto entry = elf::load(new_pml4, image, size);
+    if (!entry)
+    {
+        vmm_ptr->destroy_address_space(new_pml4);
+        return entry.error();
+    }
+    if (!map_user_stack(new_pml4))
+    {
+        vmm_ptr->destroy_address_space(new_pml4);
+        return elf::LoadError::kOutOfMemory;
+    }
+
+    // ここから先は失敗しない。今使っているカーネルスタックはどのアドレス空間にもある上位半分にあるので、
+    // CR3 を替えても実行は続く
+    const PhysicalAddress old_pml4 = self->page_table_root;
+    self->page_table_root          = new_pml4;
+    vmm_ptr->switch_address_space(new_pml4);
+    vmm_ptr->destroy_address_space(old_pml4);
+
+    // sysret で新しいプログラムの先頭へ降りるよう、TrapFrame を作り直す。
+    // 前のプログラムのレジスタは残さない
+    TrapFrame *frame = self->trap_frame;
+    *frame           = TrapFrame{};
+    frame->rcx       = *entry;             // sysret が RIP にする
+    frame->r11       = kInitialUserRflags; // sysret が RFLAGS にする
+    frame->user_rsp  = kExecStackPointer;
+    return {};
+}
 
 } // namespace usermode

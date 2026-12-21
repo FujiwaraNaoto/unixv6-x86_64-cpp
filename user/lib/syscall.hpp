@@ -9,6 +9,7 @@ std::size_t write(int fd, const void *buffer, std::size_t count);
 int close(int fd);
 int fork();
 int wait(int *status);
+int exec(const char *name);
 [[noreturn]] void exit(int code);
 
 #endif // USER_LIB_SYSCALL_HPP

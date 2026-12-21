@@ -1,0 +1,12 @@
+
+; NOTE: プログラムを足すときは、ここと embedded_programs.hpp の表に並べる。
+BITS 64
+
+section .rodata
+GLOBAL embedded_hello_elf_start
+GLOBAL embedded_hello_elf_end
+
+align 16
+embedded_hello_elf_start:
+    incbin "build/user/bin/hello.elf" ; バイナリファイルをそのままプログラムに埋め込む
+embedded_hello_elf_end:

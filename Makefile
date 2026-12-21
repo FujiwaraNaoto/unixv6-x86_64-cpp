@@ -104,11 +104,44 @@ OBJ_DIR  = build/$(BUILD_NAME)
 ISO_DIR  = $(OBJ_DIR)/iso
 ASM_OBJ  = $(ASM_SRC:%.asm=$(OBJ_DIR)/%.o)
 CPP_OBJ  = $(CPP_SRC:%.cpp=$(OBJ_DIR)/%.o)
-OBJS     = $(ASM_OBJ) $(CPP_OBJ)
-DEPS     = $(CPP_OBJ:.o=.d)
+# ユーザープログラムの ELF を埋め込む .o。ELF のビルドに依存するので ASM_SRC とは分けてある
+EMBED_OBJ = $(OBJ_DIR)/kernel/embedded_programs.o
+OBJS     = $(ASM_OBJ) $(CPP_OBJ) $(EMBED_OBJ)
+DEPS     = $(CPP_OBJ:.o=.d) $(patsubst %.cpp,build/user/%.d,$(USER_LIB_SRC) $(USER_BIN_SRC))
 
 KERNEL   = $(OBJ_DIR)/kernel.elf
 
+
+# ─── ユーザープログラム (user/bin/*.cpp) ──────────────────────────
+# カーネルとは別の静的 ELF。user/user.ld で 0x400000 にリンクし、(-fno-pieで位置独立コードを無効化)
+# kernel/embedded_programs.asm が incbin でカーネルに埋め込む。
+# プログラム 1 つにつき .cpp 1 つで、USER_LIB_SRC を全プログラムにリンクする
+# (同じソースを、カーネルの .user に入っているシェルとも共用している)。
+#
+# カーネルとの違い:
+#   -mcmodel=small … 低位 2GiB にリンクするので kernel モデルは使えない
+#   red zone を許す … syscall_entry はすぐカーネルスタックへ移り、割り込みも TSS の RSP0 へ移るので、
+#                     ユーザースタックの rsp より下は壊されない
+# 同じもの:
+#   -mno-sse など   … コンテキストスイッチで FPU/SSE のレジスタを保存していないので、ユーザーも使えない
+USER_OBJ_DIR = build/user
+USER_CFLAGS  = -m64 -std=c++20 -g \
+               -ffreestanding -fno-stack-protector -fno-builtin \
+               -fno-exceptions -fno-rtti -fno-asynchronous-unwind-tables \
+               -nostdlib -nostdinc \
+               -Wall -Wextra -O2 \
+               -Werror=return-type -Werror=uninitialized \
+               -mcmodel=small -fno-pic -fno-pie \
+               -mno-mmx -mno-sse -mno-sse2 \
+               -MMD -MP \
+               -Iuser -Iuser/lib -Ikernel -Idrivers/tty $(STD_INC)
+USER_LDFLAGS = -T user/user.ld -nostdlib -static -z max-page-size=0x1000 -z noexecstack
+
+USER_LIB_SRC = user/command.cpp $(wildcard user/lib/*.cpp user/arch/$(ARCH)/*.cpp)
+USER_LIB_OBJ = $(USER_OBJ_DIR)/user/lib/crt0.o $(USER_LIB_SRC:%.cpp=$(USER_OBJ_DIR)/%.o)
+USER_BIN_SRC = $(wildcard user/bin/*.cpp)
+USER_BIN_OBJ = $(USER_BIN_SRC:%.cpp=$(USER_OBJ_DIR)/%.o)
+USER_PROGS   = $(USER_BIN_SRC:user/bin/%.cpp=$(USER_OBJ_DIR)/bin/%.elf)
 
 fs.img :
 	dd if=/dev/zero of=fs.img bs=512 count=2048
@@ -176,6 +209,22 @@ $(ASM_OBJ): $(ARCH_DIR)/kernel/gdt_selectors.inc
 $(OBJ_DIR)/%.o: %.cpp
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c -o $@ $<
+
+# embedded_programs.asm は ELF を incbin で取り込むので、ELF が変わったら組み立て直す
+$(EMBED_OBJ): $(USER_PROGS)
+
+$(USER_OBJ_DIR)/%.o: %.asm
+	@mkdir -p $(@D)
+	$(NASM) -f elf64 -o $@ $<
+
+$(USER_OBJ_DIR)/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c -o $@ $<
+
+$(USER_PROGS): $(USER_OBJ_DIR)/bin/%.elf: $(USER_OBJ_DIR)/user/bin/%.o $(USER_LIB_OBJ) user/user.ld
+	@mkdir -p $(@D)
+	$(LD) $(USER_LDFLAGS) -o $@ $(USER_LIB_OBJ) $<
+
 
 $(KERNEL): $(OBJS)
 	$(LD) $(LDFLAGS) -o $@ $^

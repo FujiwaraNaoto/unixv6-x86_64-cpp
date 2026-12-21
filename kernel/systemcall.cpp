@@ -7,7 +7,12 @@
 #include "asm/syscall.hpp"
 #include <cstdint>
 #include <limits>
-
+#include "embedded_programs.hpp"
+#include <cstring>
+#include "enum_util.hpp"
+#include "types.hpp"
+#include <string_view>
+#include "asm/user_entry.hpp"
 
 namespace
 {
@@ -80,6 +85,40 @@ long sys_wait(uint64_t status_ptr)
     }
     return static_cast<long>(pid->value);
 }
+
+
+constexpr size_t kMaxProgramName = 64; // exec に渡せる名前の長さ (NUL を含む)
+
+
+long sys_exec(uint64_t name_ptr)
+{
+    // exec は呼び出し元のアドレス空間を捨てるので、名前は先にカーネルへ写しておく。
+    // TODO: name_ptr がユーザー空間を指しているかを確かめていない (sys_read / sys_write と同じ)
+    const char *user_name = reinterpret_cast<const char *>(name_ptr);
+    const size_t length   = strlen(user_name);
+    if (length >= kMaxProgramName)
+    {
+        return kError;
+    }
+    char name[kMaxProgramName];
+    memcpy(name, user_name, length);
+
+    const EmbeddedProgram *program = find_embedded_program(std::string_view(name, length));
+    if (program == nullptr)
+    {
+        return kError;
+    }
+
+    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size());
+    if (!result)
+    {
+        syscall_console->printf("[SYS]  exec failed: LoadError %u\n", (unsigned)to_underlying(result.error()));
+        return kError;
+    }
+    return 0;
+}
+
+
 } // namespace
 
 namespace SystemCall
@@ -99,6 +138,8 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_fork();
         case SyscallNo::kWait:
             return sys_wait(a1);
+        case SyscallNo::kExec:
+            return sys_exec(a1);
         case SyscallNo::kExit:
             return sys_exit(a1);
         default:
