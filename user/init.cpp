@@ -51,7 +51,7 @@ constexpr int kMaxArgs        = 16;
                 exec(command);
                 put(command, strlen(command));
                 put(kCommandNotFound, strlen(kCommandNotFound));
-                exit(127);
+                exit(127); // NOLINT(misc-include-cleaner): 自前の exit
             }
 
             int status = 0;

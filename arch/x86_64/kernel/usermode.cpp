@@ -1,5 +1,6 @@
 #include "usermode.hpp"
 #include "asm/user_entry.hpp"
+#include "asm/trapframe.hpp"
 #include "address.hpp"
 #include "console.hpp"
 #include "pmm.hpp"
