@@ -21,7 +21,7 @@ constexpr uint8_t kMagic[4]     = {EI_MAGO, EI_MAG1, EI_MAG2, EI_MAG3};
 constexpr uint8_t kClass64      = 2; // e_ident[EI_CLASS] = ELFCLASS64
 constexpr uint8_t kLittleEndian = 1; // e_ident[EI_DATA]  = ELFDATA2LSB
 constexpr uint16_t kET_EXEC = 2; // e_type    = ET_EXEC (仮想メモリアドレスが絶対値として固定されている)
-constexpr uint16_t kMachineX64 = 62; // e_machine = EM_X86_64
+constexpr uint16_t kEM_X86_64 = 62;
 
 constexpr int kIdentClass = 4; // e_ident の添字 EI_CLASS
 constexpr int kIdentData  = 5; // e_ident の添字 EI_DATA

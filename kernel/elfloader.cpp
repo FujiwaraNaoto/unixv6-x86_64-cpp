@@ -45,7 +45,7 @@ Status validate_header(const Elf64_Ehdr &header, size_t size)
     {
         return LoadError::kUnsupported;
     }
-    if (header.e_type != kET_EXEC || header.e_machine != kMachineX64)
+    if (header.e_type != kET_EXEC || header.e_machine != kEM_X86_64)
     {
         return LoadError::kUnsupported;
     }
