@@ -11,7 +11,8 @@ extern "C" const uint8_t embedded_hello_elf_end[];
 struct EmbeddedProgram
 {
     std::string_view name;
-    const uint8_t *begin;
+    // 実際のデータは [begin,end)
+    const uint8_t *begin; // elfファイルの0バイト目のアドレス
     const uint8_t *end;
 
     size_t size() const

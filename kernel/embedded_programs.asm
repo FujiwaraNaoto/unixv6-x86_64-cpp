@@ -8,5 +8,5 @@ GLOBAL embedded_hello_elf_end
 
 align 16
 embedded_hello_elf_start:
-    incbin "build/user/bin/hello.elf"
+    incbin "build/user/bin/hello.elf" ; バイナリファイルをそのままプログラムに埋め込む
 embedded_hello_elf_end:
