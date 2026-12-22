@@ -13,6 +13,7 @@
 #include "types.hpp"
 #include <string_view>
 #include "asm/user_entry.hpp"
+#include "fcntl.hpp"
 
 namespace
 {
@@ -87,6 +88,28 @@ long sys_wait(uint64_t status_ptr)
 }
 
 
+long sys_open(uint64_t path_ptr,uint64_t flags){
+    Process *proc = process::current_process();
+    if(proc==nullptr) return kError;
+
+    const uint64_t access = flags & OpenFlag::kAccessMode;
+
+    if (access != OpenFlag::kReadOnly && access != OpenFlag::kWriteOnly && access != OpenFlag::kReadWrite) return kError;
+
+    size_t fd = 0;
+    while(fd<proc->files.size() && proc->files[fd]) fd++;
+    if(fd == proc->files.size()) return kError;
+
+    const bool readable = access != OpenFlag::kWriteOnly;
+    const bool writable = access != OpenFlag::kReadOnly;
+
+    FileRef file = FileSystem::open_file(std::move(inode),readable,writable);
+    if(not file) return kError;
+    proc->files[fd] = std::move(file);
+    return static_cast<long>(fd);
+}
+
+
 constexpr size_t kMaxProgramName = 64; // exec に渡せる名前の長さ (NUL を含む)
 
 
@@ -142,6 +165,8 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_exec(a1);
         case SyscallNo::kExit:
             return sys_exit(a1);
+        case SyscallNo::kOpen:
+            return sys_open(a1,a2);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);
