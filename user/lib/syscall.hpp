@@ -1,6 +1,7 @@
 #ifndef USER_LIB_SYSCALL_HPP
 #define USER_LIB_SYSCALL_HPP
 #include <cstddef>
+#include "fcntl.hpp" // IWYU pragma: export (open の flags。カーネルと共用)
 
 // ユーザープログラム用のシステムコールのラッパー。
 
@@ -11,5 +12,6 @@ int fork();
 int wait(int *status);
 int exec(const char *name);
 [[noreturn]] void exit(int code);
+int open(const char *path, int flags);
 
 #endif // USER_LIB_SYSCALL_HPP

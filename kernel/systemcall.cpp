@@ -14,6 +14,8 @@
 #include <string_view>
 #include "asm/user_entry.hpp"
 #include "fcntl.hpp"
+#include "directory.hpp"
+#include "path.hpp"
 
 namespace
 {
@@ -88,6 +90,28 @@ long sys_wait(uint64_t status_ptr)
 }
 
 
+
+InodeRef create_file(std::string_view path){
+    auto parent = FileSystem::resolve_parent(path);
+    if(not parent)
+        return InodeRef{};
+    InodeRef inode = FileSystem::allocate_inode(InodeType::kFile);
+    if(not inode) return InodeRef{};
+
+    inode->disk.nlink = 1;
+
+    if (!FileSystem::update_inode(*inode.get()) ||
+        !FileSystem::directory_link(*parent->parent.get(), parent->name, inode->inode_number))
+    {
+        // どこからも指されない inode が残らないよう、空きに戻す
+        inode->disk = DiskInode{};
+        FileSystem::update_inode(*inode.get());
+        return InodeRef{};
+    }
+    return inode;
+}
+
+
 long sys_open(uint64_t path_ptr,uint64_t flags){
     Process *proc = process::current_process();
     if(proc==nullptr) return kError;
@@ -102,6 +126,26 @@ long sys_open(uint64_t path_ptr,uint64_t flags){
 
     const bool readable = access != OpenFlag::kWriteOnly;
     const bool writable = access != OpenFlag::kReadOnly;
+
+
+    const int kMaxPath = 100;
+    char path[kMaxPath];
+    const char *user_path = reinterpret_cast<const char *>(path_ptr);
+    for (size_t i = 0; i < kMaxPath; i++)
+    {
+        path[i] = user_path[i];
+        if (path[i] == '\0') break;
+    }
+    
+
+
+    auto inode = FileSystem::resolve_path(path);
+    if(!inode && (flags & OpenFlag::kCreate)!=0){
+        inode = create_file(path);
+    }
+    if(not inode) return kError;
+
+    if(inode->disk.type == InodeType::kDirectory && writable) return kError;
 
     FileRef file = FileSystem::open_file(std::move(inode),readable,writable);
     if(not file) return kError;
