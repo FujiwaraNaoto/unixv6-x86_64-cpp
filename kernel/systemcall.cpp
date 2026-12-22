@@ -202,22 +202,14 @@ long sys_dup(uint64_t oldfd){
 long sys_dup2(uint64_t oldfd,uint64_t newfd){
     
     FileRef *file = lookup_file(oldfd);
-    if (file == nullptr)
-        return static_cast<long>(-1);
     Process *proc = process::current_process();
-    if(oldfd<0 ||   proc->files.size() <= oldfd || newfd<0 ||  proc->files.size() <=newfd) return kError;
-    
-    // TODO atomically close and reuse the file descriptor
-    if(proc->files[newfd]){
-        //newfd is used
-        // todo
-    }
-    
-    proc->files[newfd] = proc->files[oldfd];
+    if (file == nullptr || newfd >= proc->files.size())
+        return kError;
 
-    return newfd;
+    //　使用中のものはFileRefで代入される
+    proc->files[newfd] = *file;
+    return static_cast<long>(newfd);
 }
-
 
 } // namespace
 
