@@ -25,12 +25,12 @@
     return user_syscall(SyscallNo::kDup, fd, 0, 0);
 }
 
-[[gnu::section(".user")]] int dup2(int oldfd,int newfd)
+[[gnu::section(".user")]] int dup2(int oldfd, int newfd)
 {
     return user_syscall(SyscallNo::kDup2, oldfd, newfd, 0);
 }
 
-[[gnu::section(".user")]] int open(const char* pathname,int flags)
+[[gnu::section(".user")]] int open(const char *pathname, int flags)
 {
     return user_syscall(SyscallNo::kOpen, reinterpret_cast<long>(pathname), flags, 0);
 }

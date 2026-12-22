@@ -90,13 +90,14 @@ long sys_wait(uint64_t status_ptr)
 }
 
 
-
-InodeRef create_file(std::string_view path){
+InodeRef create_file(std::string_view path)
+{
     auto parent = FileSystem::resolve_parent(path);
-    if(not parent)
+    if (not parent)
         return InodeRef{};
     InodeRef inode = FileSystem::allocate_inode(InodeType::kFile);
-    if(not inode) return InodeRef{};
+    if (not inode)
+        return InodeRef{};
 
     inode->disk.nlink = 1;
 
@@ -112,17 +113,22 @@ InodeRef create_file(std::string_view path){
 }
 
 
-long sys_open(uint64_t path_ptr,uint64_t flags){
+long sys_open(uint64_t path_ptr, uint64_t flags)
+{
     Process *proc = process::current_process();
-    if(proc==nullptr) return kError;
+    if (proc == nullptr)
+        return kError;
 
     const uint64_t access = flags & OpenFlag::kAccessMode;
 
-    if (access != OpenFlag::kReadOnly && access != OpenFlag::kWriteOnly && access != OpenFlag::kReadWrite) return kError;
+    if (access != OpenFlag::kReadOnly && access != OpenFlag::kWriteOnly && access != OpenFlag::kReadWrite)
+        return kError;
 
     size_t fd = 0;
-    while(fd<proc->files.size() && proc->files[fd]) fd++;
-    if(fd == proc->files.size()) return kError;
+    while (fd < proc->files.size() && proc->files[fd])
+        fd++;
+    if (fd == proc->files.size())
+        return kError;
 
     const bool readable = access != OpenFlag::kWriteOnly;
     const bool writable = access != OpenFlag::kReadOnly;
@@ -134,18 +140,23 @@ long sys_open(uint64_t path_ptr,uint64_t flags){
     for (size_t i = 0; i < kMaxPath; i++)
     {
         path[i] = user_path[i];
-        if (path[i] == '\0') break;
+        if (path[i] == '\0')
+            break;
     }
     auto inode = FileSystem::resolve_path(path);
-    if(!inode && (flags & OpenFlag::kCreate)!=0){
+    if (!inode && (flags & OpenFlag::kCreate) != 0)
+    {
         inode = create_file(path);
     }
-    if(not inode) return kError;
+    if (not inode)
+        return kError;
 
-    if(inode->disk.type == InodeType::kDirectory && writable) return kError;
+    if (inode->disk.type == InodeType::kDirectory && writable)
+        return kError;
 
-    FileRef file = FileSystem::open_file(std::move(inode),readable,writable);
-    if(not file) return kError;
+    FileRef file = FileSystem::open_file(std::move(inode), readable, writable);
+    if (not file)
+        return kError;
     proc->files[fd] = std::move(file);
     return static_cast<long>(fd);
 }
@@ -182,11 +193,12 @@ long sys_exec(uint64_t name_ptr)
     return 0;
 }
 
-long sys_dup(uint64_t oldfd){
+long sys_dup(uint64_t oldfd)
+{
     FileRef *file = lookup_file(oldfd);
     if (file == nullptr)
         return static_cast<long>(-1);
-    
+
     Process *proc = process::current_process();
     size_t new_fd = 0;
     while (new_fd < proc->files.size() && proc->files[new_fd])
@@ -199,8 +211,9 @@ long sys_dup(uint64_t oldfd){
 }
 
 
-long sys_dup2(uint64_t oldfd,uint64_t newfd){
-    
+long sys_dup2(uint64_t oldfd, uint64_t newfd)
+{
+
     FileRef *file = lookup_file(oldfd);
     Process *proc = process::current_process();
     if (file == nullptr || newfd >= proc->files.size())
@@ -235,11 +248,11 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
         case SyscallNo::kExit:
             return sys_exit(a1);
         case SyscallNo::kOpen:
-            return sys_open(a1,a2);
+            return sys_open(a1, a2);
         case SyscallNo::kDup:
             return sys_dup(a1);
         case SyscallNo::kDup2:
-            return sys_dup2(a1,a2);
+            return sys_dup2(a1, a2);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);
