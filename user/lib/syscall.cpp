@@ -20,6 +20,22 @@
     return user_syscall(SyscallNo::kClose, fd, 0, 0);
 }
 
+[[gnu::section(".user")]] int dup(int fd)
+{
+    return user_syscall(SyscallNo::kDup, fd, 0, 0);
+}
+
+[[gnu::section(".user")]] int dup2(int oldfd,int newfd)
+{
+    return user_syscall(SyscallNo::kDup2, oldfd, newfd, 0);
+}
+
+[[gnu::section(".user")]] int open(const char* pathname,int flags)
+{
+    return user_syscall(SyscallNo::kOpen, reinterpret_cast<long>(pathname), flags, 0);
+}
+
+
 [[gnu::section(".user")]] int fork()
 {
     return user_syscall(SyscallNo::kFork, 0, 0, 0);
