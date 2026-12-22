@@ -136,9 +136,6 @@ long sys_open(uint64_t path_ptr,uint64_t flags){
         path[i] = user_path[i];
         if (path[i] == '\0') break;
     }
-    
-
-
     auto inode = FileSystem::resolve_path(path);
     if(!inode && (flags & OpenFlag::kCreate)!=0){
         inode = create_file(path);
@@ -185,6 +182,42 @@ long sys_exec(uint64_t name_ptr)
     return 0;
 }
 
+long sys_dup(uint64_t oldfd){
+    FileRef *file = lookup_file(oldfd);
+    if (file == nullptr)
+        return static_cast<long>(-1);
+    
+    Process *proc = process::current_process();
+    size_t new_fd = 0;
+    while (new_fd < proc->files.size() && proc->files[new_fd])
+        new_fd++;
+    if (new_fd == proc->files.size())
+        return kError;
+    proc->files[new_fd] = proc->files[oldfd];
+
+    return new_fd;
+}
+
+
+long sys_dup2(uint64_t oldfd,uint64_t newfd){
+    
+    FileRef *file = lookup_file(oldfd);
+    if (file == nullptr)
+        return static_cast<long>(-1);
+    Process *proc = process::current_process();
+    if(oldfd<0 ||   proc->files.size() <= oldfd || newfd<0 ||  proc->files.size() <=newfd) return kError;
+    
+    // TODO atomically close and reuse the file descriptor
+    if(proc->files[newfd]){
+        //newfd is used
+        // todo
+    }
+    
+    proc->files[newfd] = proc->files[oldfd];
+
+    return newfd;
+}
+
 
 } // namespace
 
@@ -211,6 +244,10 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_exit(a1);
         case SyscallNo::kOpen:
             return sys_open(a1,a2);
+        case SyscallNo::kDup:
+            return sys_dup(a1);
+        case SyscallNo::kDup2:
+            return sys_dup2(a1,a2);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);
