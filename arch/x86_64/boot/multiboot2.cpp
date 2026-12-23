@@ -1,11 +1,7 @@
 #include "multiboot2.hpp"
 #include <cstdint>
 #include "memory_region.hpp"
-
-namespace
-{
-constexpr uint64_t DIRECT_MAP_BASE = 0xFFFF800000000000ULL;
-} // namespace
+#include "multiboot2_graphic.hpp"
 
 Multiboot2Tag *find_next_tag(Multiboot2Tag *current_tag)
 {
