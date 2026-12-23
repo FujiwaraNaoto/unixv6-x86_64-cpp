@@ -16,6 +16,9 @@
 #include "fcntl.hpp"
 #include "directory.hpp"
 #include "path.hpp"
+#include "inode.hpp"
+#include "file_system.hpp"
+#include <utility>
 
 namespace
 {
