@@ -1,6 +1,5 @@
 #include "init.hpp"
 #include "process.hpp"
-#include "user_init.hpp"
 #include "asm/user_entry.hpp"
 #include "embedded_programs.hpp"
 namespace InitProcess
