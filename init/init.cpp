@@ -6,9 +6,9 @@ namespace InitProcess
 {
 void init_func(void * /*arg*/)
 {
-    Process *self = process::current_process();
+    Process *self                  = process::current_process();
     const EmbeddedProgram *program = find_embedded_program("init");
-    usermode::arch_enter_user(self, program->begin,program->size());
+    usermode::arch_enter_user(self, program->begin, program->size());
 }
 
 } // namespace InitProcess

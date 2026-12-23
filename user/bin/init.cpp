@@ -61,7 +61,7 @@ void shell_main()
     }
 }
 
-int main(int /* argc */,char /* **argv */)
+int main(int /* argc */, char /* **argv */)
 {
     while (1)
     { // ずっとinitでいるための無限ループ
