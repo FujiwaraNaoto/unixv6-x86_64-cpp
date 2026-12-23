@@ -6,12 +6,12 @@ constexpr int kMaxArgs        = 16;
 
 
 // NOTE: ポインタで書くと.rodataに置かれてuserからアクセスしようとして保護違反となる
-[[gnu::section(".user.rodata")]] static const char kEcho[]            = "echo";
-[[gnu::section(".user.rodata")]] static const char kCommandNotFound[] = "command not found \n";
-[[gnu::section(".user.rodata")]] static const char kForkFailed[]      = "fork failed\n";
+static const char kEcho[]            = "echo";
+static const char kCommandNotFound[] = "command not found \n";
+static const char kForkFailed[]      = "fork failed\n";
 
 
-[[noreturn, gnu::section(".user")]] void shell_main()
+void shell_main()
 {
     const char prompt[] = "> ";
     char line[kLineBufferSize];
@@ -61,8 +61,7 @@ constexpr int kMaxArgs        = 16;
     }
 }
 
-
-[[gnu::section(".user")]] void init_main()
+int main(int /* argc */,char /* **argv */)
 {
     while (1)
     { // ずっとinitでいるための無限ループ
