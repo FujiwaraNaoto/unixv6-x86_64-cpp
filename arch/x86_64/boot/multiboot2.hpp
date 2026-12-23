@@ -8,7 +8,7 @@
 constexpr uint32_t MULTIBOOT2_TAG_END             = 0;
 constexpr uint32_t MULTIBOOT2_TAG_TYPE_MEMORY_MAP = 6; // 3.6.8 Memory Map
 constexpr uint32_t MULTIBOOT2_MEMORY_AVAILABLE    = 1;
-constexpr uint64_t DIRECT_MAP_BASE = 0xFFFF800000000000ULL;
+constexpr uint64_t DIRECT_MAP_BASE                = 0xFFFF800000000000ULL;
 
 // https://www.gnu.org/software/grub/manual/multiboot2/multiboot.html
 // chapter3.1.3 General tag structure

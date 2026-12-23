@@ -46,7 +46,8 @@ bool arch_setup(IConsole *console, uint32_t boot_info, BootMemoryMap *memory_map
     static uint8_t kernel_stack[8192]; // 8KB のカーネルスタック
     gdt::set_kernel_stack(reinterpret_cast<uint64_t>(kernel_stack + sizeof(kernel_stack)));
 
-    if(!draw_graphic(boot_info)){
+    if (!draw_graphic(boot_info))
+    {
         console->puts("draw graphic failed\n");
         return false;
     }
