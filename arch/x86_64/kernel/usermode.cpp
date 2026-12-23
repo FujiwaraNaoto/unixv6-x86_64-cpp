@@ -83,6 +83,16 @@ void enter(uint64_t entry, uint64_t user_stack)
     enter_usermode(entry, user_stack);
 }
 
+bool arch_enter_user(Process *self, const uint8_t *image, size_t size)
+{
+    const PhysicalAddress pml4 = self->page_table_root;
+    const auto entry           = elf::load(pml4, image, size);
+    if (!entry || !map_user_stack(pml4))
+        return false;
+    usermode::enter(*entry, kExecStackPointer); // argc=0 / argv・envp の終端が並ぶ位置。戻らない
+    return true;
+}
+
 bool arch_enter_user(Process *self, void (*entry)())
 {
     const PhysicalAddress pml4 = self->page_table_root; // x86-64 ではルートのテーブルが PML4
