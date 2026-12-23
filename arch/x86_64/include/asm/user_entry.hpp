@@ -8,7 +8,7 @@ struct Process;
 
 namespace usermode
 {
-bool arch_enter_user(Process *self, void (*entry)());
+bool arch_enter_user(Process *self, const uint8_t *image, size_t size);
 Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size_t size);
 } // namespace usermode
 
