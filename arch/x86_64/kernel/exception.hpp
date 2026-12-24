@@ -24,7 +24,7 @@ struct [[gnu::packed]] register_state_t
 // IDT を有効にする (lidt) 前に呼ぶこと。nullptr を渡した場合はシリアルに出力する。
 void set_console(IConsole *console);
 
-// タイマー割り込み (約 100Hz) が来た回数
+// タイマー割り込み (約 pic::kTimerHz) が来た回数
 uint64_t timer_tick_count();
 
 // 次のタイマー割り込みまで今のプロセスを寝かせる。カーネルスレッドから呼ぶ

@@ -2,6 +2,7 @@
 #include "tests.hpp"
 #include "process.hpp"
 #include "exception.hpp"
+#include "pic.hpp"
 #include "asm/irqflags.hpp"
 
 namespace tests
@@ -9,10 +10,10 @@ namespace tests
 namespace
 {
 
-// sleeper が sleep_until_next_tick() を呼ぶ回数 (100Hz なので 0.2 秒)
-constexpr uint64_t kSleepTicks = 20;
+// sleeper が sleep_until_next_tick() を呼ぶ回数 (0.2 秒ぶん)
+constexpr uint64_t kSleepTicks = pic::kTimerHz / 5;
 // wakeup が届かず sleeper が起きない場合でも、テストを打ち切れるようにする上限 (2 秒)
-constexpr uint64_t kTimeoutTicks = 200;
+constexpr uint64_t kTimeoutTicks = pic::kTimerHz * 2;
 
 volatile bool sleeper_done      = false;
 volatile uint64_t elapsed_ticks = 0;

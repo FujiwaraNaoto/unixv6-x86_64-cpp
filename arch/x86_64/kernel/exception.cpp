@@ -180,11 +180,11 @@ extern "C" void irq0_handler()
 
     // sleep_until_next_tick()で眠っているプロセスを起こす
     process::wakeup(&timer_ticks);
-    if (timer_ticks % 100 == 0)
+    if (timer_ticks % pic::kTimerHz == 0)
     {
 #ifdef TIMER_TEST
         handler_console->set_color(Color::DarkGrey, Color::Black);
-        handler_console->printf("[TIMER] %lu sec\n", timer_ticks / 100);
+        handler_console->printf("[TIMER] %lu sec\n", timer_ticks / pic::kTimerHz);
         handler_console->set_color(Color::LightGrey, Color::Black);
 #endif
     }
