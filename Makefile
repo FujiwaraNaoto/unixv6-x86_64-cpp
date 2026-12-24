@@ -90,7 +90,7 @@ INC_DIRS = $(ARCH_DIR)/include $(ARCH_DIR)/include/asm \
 LDFLAGS  = -T $(ARCH_DIR)/kernel.ld -nostdlib -z max-page-size=0x1000
 NASMFLAGS = -f elf64 -I$(ARCH_DIR)/kernel
 
-ASM_SRC  = $(ARCH_DIR)/boot/boot.asm $(ARCH_DIR)/lib/io.asm $(ARCH_DIR)/kernel/isr.asm $(ARCH_DIR)/kernel/irq_helper.asm \
+ASM_SRC  = $(ARCH_DIR)/boot/boot_graphic.asm $(ARCH_DIR)/lib/io.asm $(ARCH_DIR)/kernel/isr.asm $(ARCH_DIR)/kernel/irq_helper.asm \
            $(ARCH_DIR)/kernel/switch.asm $(ARCH_DIR)/entry/syscall_entry.asm $(ARCH_DIR)/entry/syscall_helper.asm \
            user/arch/$(ARCH)/usermode_entry.asm $(ARCH_DIR)/entry/fork_ret.asm $(ARCH_DIR)/kernel/gdt_helper.asm
 CPP_SRC  = init/main.cpp \
@@ -250,7 +250,6 @@ $(ISO): $(KERNEL)
 	cp $(KERNEL) $(ISO_DIR)/boot/kernel.elf
 	@echo 'set timeout=0'                       >  $(ISO_DIR)/boot/grub/grub.cfg
 	@echo 'set default=0'                       >> $(ISO_DIR)/boot/grub/grub.cfg
-	@echo 'set gfxpayload=text'                 >> $(ISO_DIR)/boot/grub/grub.cfg
 	@echo 'menuentry "$(GRUB_TITLE)" {'         >> $(ISO_DIR)/boot/grub/grub.cfg
 	@echo '  multiboot2 /boot/kernel.elf'       >> $(ISO_DIR)/boot/grub/grub.cfg
 	@echo '  boot'                              >> $(ISO_DIR)/boot/grub/grub.cfg

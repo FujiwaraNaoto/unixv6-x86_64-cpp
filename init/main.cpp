@@ -73,7 +73,8 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     alignas(vga::VGA) uint8_t vga_storage[sizeof(vga::VGA)];
 
     fbcon::FramebufferInfo fb_info;
-    if (find_framebuffer(mb_addr, &fb_info))
+    bool res = find_framebuffer(mb_addr, &fb_info);
+    if (res)
     {
         kernel_console = new (fbcon_storage) fbcon::FramebufferConsole(fb_info); // グローバルにアクセス
     }
@@ -85,6 +86,9 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
 
     kernel_console->puts("Hello World\n");
 
+
+    kernel_console->printf("res=%s\n",res?"gui":"cui");
+    
     // 割り込み・例外と CPU まわりの初期化 (x86-64 では PIC / PIT、IDT、GDT と TSS)。
     // あわせて、PMM に渡す物理メモリの情報をブート情報から集める。
     BootMemoryMap memory_map;
