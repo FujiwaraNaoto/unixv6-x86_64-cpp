@@ -14,6 +14,7 @@ constexpr int kFork  = 57;
 constexpr int kExec  = 59;
 constexpr int kExit  = 60;
 constexpr int kWait  = 61;
+constexpr int kClockGettime = 228;
 } // namespace SyscallNo
 
 #endif // KERNEL_SYSCALL_NUMBERS_HPP
