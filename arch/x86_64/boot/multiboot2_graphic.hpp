@@ -2,6 +2,7 @@
 #define BOOT_MULTIBOOT2_GRAPHICS_HPP
 
 #include <cstdint>
+#include "framebuffer_console.hpp"
 
 constexpr uint32_t MULTIBOOT_TAG_TYPE_FRAMEBUFFER = 8;
 
@@ -61,5 +62,7 @@ struct multiboot_tag_framebuffer
 multiboot_tag_framebuffer *find_graphictag(uint32_t multiboot_address);
 
 bool draw_graphic(uint32_t multiboot_address);
+
+bool find_framebuffer(uint32_t multiboot_address, fbcon::FramebufferInfo *info);
 
 #endif // BOOT_MULTIBOOT2_GRAPHICS_HPP

@@ -5,6 +5,8 @@
 #include "memory_region.hpp"
 #include "asm/memory_layout.hpp"
 #include "vga.hpp"
+#include "framebuffer_console.hpp"
+#include "multiboot2_graphic.hpp"
 #include "serial.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
@@ -67,8 +69,19 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
 
     // 領域だけ用意して placement new で作る。
     // (kernel_main は戻らないので、ローカルに置いても寿命はカーネルと同じ)
+    alignas(fbcon::FramebufferConsole) uint8_t fbcon_storage[sizeof(fbcon::FramebufferConsole)];
     alignas(vga::VGA) uint8_t vga_storage[sizeof(vga::VGA)];
-    kernel_console = new (vga_storage) vga::VGA(); // グローバルにアクセス
+
+    fbcon::FramebufferInfo fb_info;
+    if (find_framebuffer(mb_addr, &fb_info))
+    {
+        kernel_console = new (fbcon_storage) fbcon::FramebufferConsole(fb_info); // グローバルにアクセス
+    }
+    else
+    {
+        kernel_console = new (vga_storage) vga::VGA(); // グローバルにアクセス
+    }
+
 
     kernel_console->puts("Hello World\n");
 
