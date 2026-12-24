@@ -14,6 +14,7 @@
 #include <string_view>
 #include "asm/user_entry.hpp"
 #include "fcntl.hpp"
+#include "clock.hpp"
 #include "directory.hpp"
 #include "path.hpp"
 #include "inode.hpp"
@@ -226,6 +227,17 @@ long sys_dup2(uint64_t oldfd, uint64_t newfd)
     proc->files[newfd] = *file;
     return static_cast<long>(newfd);
 }
+
+long sys_clock_gettime(uint64_t clock_id, uint64_t ts_ptr)
+{
+    if (clock_id != kMonotonic) return kError;
+    const uint64_t ticks = exception::timer_tick_count();
+    auto *ts = reinterpret_cast<timespec *>(ts_ptr);
+    ts->tv_sec  = ticks / kTimerHz;
+    ts->tv_nsec = (ticks % kTimerHz) * (1'000'000'000 / kTimerHz);
+    return 0;
+}
+
 
 } // namespace
 
