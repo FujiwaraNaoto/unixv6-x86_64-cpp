@@ -37,6 +37,7 @@ constexpr std::array kTests{
     TestCase{"scheduler_yield", scheduler_yield},
     TestCase{"addrspace_separation", addrspace_separation},
     TestCase{"sleep_wakeup", sleep_wakeup},
+    TestCase{"timer_sleep", timer_sleep},
     TestCase{"usermode_ring3", usermode_ring3},
     TestCase{"fork_from_kernel", fork_from_kernel},
     TestCase{"fork_from_ring3", fork_from_ring3},
