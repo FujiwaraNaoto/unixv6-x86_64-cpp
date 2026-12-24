@@ -5,6 +5,7 @@
 #include "asm/irqflags.hpp"
 #include "types.hpp"
 #include "inode.hpp"
+#include "process.hpp"
 
 #include <array>
 #include <cstddef>
@@ -32,6 +33,13 @@ uint32_t console_read(uint8_t *dest, uint32_t count)
             // キーボード割り込みを受けられるようにする。sti の直後に hlt を置くと
             // sti から1命令ぶん割り込みが遅延する x86 の仕様により、check と hlt の
             // 間に来た入力も取りこぼさずに wake できる (lost-wakeup 回避)。
+            // 入力を待つ間に、動けるプロセス がいれば先に動かす。
+            // カーネルの中は協調型なので、ここで譲らないと入力が来るまで誰も動けない。
+            // 戻ってきたときの IF は切り替え先しだいなので、確認する前に止め直す
+            process::yield();
+            irq_disable();
+            if (keyboard::has_input())
+                break;
             irq_enable_and_wait();
         }
         char c = keyboard::getchar();
