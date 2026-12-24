@@ -177,6 +177,9 @@ extern "C" void irq0_handler()
 {
     // IRQ0: タイマ
     timer_ticks++;
+
+    // sleep_until_next_tick()で眠っているプロセスを起こす
+    process::wakeup(&timer_ticks);
     if (timer_ticks % 100 == 0)
     {
 #ifdef TIMER_TEST
