@@ -5,6 +5,7 @@
 #include "console.hpp"
 #include "enum_util.hpp"
 #include "asm/irqflags.hpp"
+#include "process.hpp"
 #include <cstdint>
 
 
@@ -188,6 +189,19 @@ extern "C" void irq0_handler()
     // 注意: 割り込みゲートでは IF=0 で入るため、ここから yield()/switch_context
     // を呼ぶと IF が落ちたまま別プロセスへ移り、以降の割り込みが止まる。
     // スケジューリングは各スレッドが自分で yield() を呼ぶ協調型に任せる。
+}
+
+
+uint64_t timer_tick_count()
+{
+    // 割り込みハンドラが書き換えるので、毎回メモリから読み直させる
+    return *static_cast<volatile uint64_t *>(&timer_ticks);
+}
+
+// timer_ticks のアドレスを sleep/wakeup のチャネルに使う
+void sleep_until_next_tick()
+{
+    process::sleep(&timer_ticks);
 }
 
 extern "C" void irq_handler(uint64_t irq_number)
