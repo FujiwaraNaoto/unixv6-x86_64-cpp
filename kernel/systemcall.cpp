@@ -235,7 +235,7 @@ long sys_clock_gettime(uint64_t clock_id, uint64_t ts_ptr)
     if (clock_id != kMonotonic)
         return kError;
     const uint64_t ticks = exception::timer_tick_count();
-    auto *ts             = reinterpret_cast<timespec *>(ts_ptr);
+    auto *ts             = reinterpret_cast<timespec *>(ts_ptr); // NOLINT(misc-include-cleaner): 自前の timespec
     ts->tv_sec           = ticks / pic::kTimerHz;
     ts->tv_nsec          = (ticks % pic::kTimerHz) * (1'000'000'000 / pic::kTimerHz);
     return 0;
@@ -246,6 +246,7 @@ long sys_nanosleep(uint64_t req_ptr)
     constexpr int64_t kNsPerSec  = 1'000'000'000;
     constexpr int64_t kNsPerTick = kNsPerSec / pic::kTimerHz;
 
+    // NOLINTNEXTLINE(misc-include-cleaner): 自前の timespec
     const timespec req = *reinterpret_cast<const timespec *>(req_ptr);
     if (req.tv_sec < 0 || req.tv_nsec < 0 || req.tv_nsec >= kNsPerSec)
         return kError;

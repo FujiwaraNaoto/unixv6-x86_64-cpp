@@ -16,6 +16,4 @@ struct timespec
     int64_t tv_nsec;
 };
 
-int clock_gettime(clockid_t clock_id, timespec *tp); // 成功 0 / 失敗 -1
-
 #endif // CLOCK_HPP

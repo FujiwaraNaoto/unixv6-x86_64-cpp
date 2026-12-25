@@ -13,5 +13,9 @@ int wait(int *status);
 int exec(const char *name);
 [[noreturn]] void exit(int code);
 int open(const char *path, int flags);
-int clock_gettime(clockid_t clocikd, timespec *tp);
+// timespec は libc と同名なので、include-cleaner が <ctime> を要求する
+// NOLINTBEGIN(misc-include-cleaner)
+int clock_gettime(clockid_t clocikd, timespec *tp); // 成功 0 / 失敗 -1
+int nanosleep(const timespec *req);
+// NOLINTEND(misc-include-cleaner)
 #endif // USER_LIB_SYSCALL_HPP

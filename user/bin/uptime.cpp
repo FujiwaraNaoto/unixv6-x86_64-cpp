@@ -1,6 +1,8 @@
 
-#include "command.hpp"
+#include "command.hpp" // IWYU pragma: keep (自前の printf。libc と同名なので使用と認識されない)
 #include "syscall.hpp"
+#include "clock.hpp"
+#include <cstdint>
 
 const int kHour   = 3600; // seccond
 const int kMinute = 60;   // second
@@ -8,10 +10,10 @@ const int kMinute = 60;   // second
 int main(int argc, char *argv[])
 {
 
-    timespec tp;
+    timespec tp; // NOLINT(misc-include-cleaner): 自前の timespec
     if (clock_gettime(ClockId::kMonotonic, &tp) < 0)
     {
-        printf("error clock_gettime()\n");
+        printf("error clock_gettime()\n"); // NOLINT(misc-include-cleaner): 自前の printf
     }
     else
     {
@@ -23,7 +25,7 @@ int main(int argc, char *argv[])
         uint64_t minute = second / kMinute;
         second -= minute * kMinute;
 
-        printf("up %02d:%02d:%02d\n", hour, minute, second);
+        printf("up %02d:%02d:%02d\n", hour, minute, second); // NOLINT(misc-include-cleaner): 自前の printf
     }
     return 1;
 }
