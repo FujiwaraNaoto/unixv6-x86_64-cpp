@@ -232,11 +232,12 @@ long sys_dup2(uint64_t oldfd, uint64_t newfd)
 
 long sys_clock_gettime(uint64_t clock_id, uint64_t ts_ptr)
 {
-    if (clock_id != kMonotonic) return kError;
+    if (clock_id != kMonotonic)
+        return kError;
     const uint64_t ticks = exception::timer_tick_count();
-    auto *ts = reinterpret_cast<timespec *>(ts_ptr);
-    ts->tv_sec  = ticks / pic::kTimerHz;
-    ts->tv_nsec = (ticks % pic::kTimerHz) * (1'000'000'000 / pic::kTimerHz);
+    auto *ts             = reinterpret_cast<timespec *>(ts_ptr);
+    ts->tv_sec           = ticks / pic::kTimerHz;
+    ts->tv_nsec          = (ticks % pic::kTimerHz) * (1'000'000'000 / pic::kTimerHz);
     return 0;
 }
 
@@ -271,7 +272,7 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
         case SyscallNo::kDup2:
             return sys_dup2(a1, a2);
         case SyscallNo::kClockGettime:
-            return sys_clock_gettime(a1,a2);
+            return sys_clock_gettime(a1, a2);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);

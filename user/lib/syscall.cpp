@@ -52,9 +52,9 @@
 }
 
 
-[[gnu::section(".user")]] int clock_gettime(clockid_t clocikd,timespec *tp)
+[[gnu::section(".user")]] int clock_gettime(clockid_t clocikd, timespec *tp)
 {
-    return user_syscall(SyscallNo::kClockGettime, reinterpret_cast<long>(clocikd),reinterpret_cast<long>(tp) , 0);
+    return user_syscall(SyscallNo::kClockGettime, reinterpret_cast<long>(clocikd), reinterpret_cast<long>(tp), 0);
 }
 
 // libc と同名なので include-cleaner が <cstdlib> を要求し、引数まで誤検出する
