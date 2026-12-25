@@ -2,6 +2,7 @@
 #define COMMAND_HPP
 
 #include <cstddef>
+#include "clock.hpp"
 
 void put(const char *s, std::size_t n);
 void put_char(char c);
@@ -11,4 +12,6 @@ std::size_t strlen(const char *s);
 int strcmp(const char *a, const char *b);
 int atoi(const char *s);
 int printf(const char *format, ...) __attribute__((format(printf, 1, 2)));
+int clock_gettime(clockid_t clock_id, timespec *tp);
+
 #endif // COMMAND_H
