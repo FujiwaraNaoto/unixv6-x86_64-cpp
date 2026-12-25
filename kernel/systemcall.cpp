@@ -241,6 +241,24 @@ long sys_clock_gettime(uint64_t clock_id, uint64_t ts_ptr)
     return 0;
 }
 
+long sys_nanosleep(uint64_t req_ptr)
+{
+    constexpr int64_t kNsPerSec  = 1'000'000'000;
+    constexpr int64_t kNsPerTick = kNsPerSec / pic::kTimerHz;
+
+    const timespec req = *reinterpret_cast<const timespec *>(req_ptr);
+    if (req.tv_sec < 0 || req.tv_nsec < 0 || req.tv_nsec >= kNsPerSec)
+        return kError;
+
+    // 端数は切り上げる。今の tick は途中まで進んでいるので、さらに 1 足す
+    const uint64_t ticks = static_cast<uint64_t>(req.tv_sec) * pic::kTimerHz +
+                           (req.tv_nsec + kNsPerTick - 1) / kNsPerTick + 1;
+    const uint64_t start = exception::timer_tick_count();
+    while (exception::timer_tick_count() - start < ticks)
+        exception::sleep_until_next_tick();
+    return 0;
+}
+
 
 } // namespace
 
@@ -257,6 +275,8 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_write(a1, a2, a3);
         case SyscallNo::kClose:
             return sys_close(a1);
+        case SyscallNo::kNanosleep:
+            return sys_nanosleep(a1);
         case SyscallNo::kFork:
             return sys_fork();
         case SyscallNo::kWait:

@@ -57,6 +57,12 @@
     return user_syscall(SyscallNo::kClockGettime, reinterpret_cast<long>(clocikd), reinterpret_cast<long>(tp), 0);
 }
 
+
+[[gnu::section(".user")]] int nanosleep(const timespec *req)
+{
+    return user_syscall(SyscallNo::kNanosleep, reinterpret_cast<long>(req), 0, 0);
+}
+
 // libc と同名なので include-cleaner が <cstdlib> を要求し、引数まで誤検出する
 // NOLINTBEGIN(misc-include-cleaner)
 [[gnu::section(".user")]] void exit(int code)
