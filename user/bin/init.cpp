@@ -48,8 +48,8 @@ void shell_main()
             }
             if (pid == 0)
             {
-                
-                exec(command,argv);
+
+                exec(command, argv);
 
                 put(command, strlen(command));
                 put(kCommandNotFound, strlen(kCommandNotFound));

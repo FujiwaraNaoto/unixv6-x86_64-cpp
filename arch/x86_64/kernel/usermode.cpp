@@ -134,7 +134,8 @@ bool arch_enter_user(Process *self, void (*entry)())
 }
 
 
-Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size_t size,size_t argc, const char *const *argv)
+Result<void, elf::LoadError>
+arch_exec(Process *self, const uint8_t *image, size_t size, size_t argc, const char *const *argv)
 {
     if (self == nullptr || self->trap_frame == nullptr)
         return elf::LoadError::kInvalidArgument;

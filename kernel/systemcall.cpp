@@ -168,11 +168,11 @@ long sys_open(uint64_t path_ptr, uint64_t flags)
 }
 
 
-constexpr size_t kMaxProgramName = 64; // exec に渡せる名前の長さ (NUL を含む)
+constexpr size_t kMaxProgramName    = 64; // exec に渡せる名前の長さ (NUL を含む)
 constexpr size_t kMaxArgumentNum    = 16; // シェルの kMaxArgs と同じ
 constexpr size_t kMaxArgumentLength = 64;
 
-long sys_exec(uint64_t name_ptr,uint64_t arg_vec)
+long sys_exec(uint64_t name_ptr, uint64_t arg_vec)
 {
     // exec は呼び出し元のアドレス空間を捨てるので、名前は先にカーネルへ写しておく。
     // TODO: name_ptr がユーザー空間を指しているかを確かめていない (sys_read / sys_write と同じ)
@@ -201,15 +201,13 @@ long sys_exec(uint64_t name_ptr,uint64_t arg_vec)
     }
 
 
-
-
     const EmbeddedProgram *program = find_embedded_program(std::string_view(name, length));
     if (program == nullptr)
     {
         return kError;
     }
 
-    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size(),argc,argv);
+    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size(), argc, argv);
     if (!result)
     {
         syscall_console->printf("[SYS]  exec failed: LoadError %u\n", (unsigned)to_underlying(result.error()));
@@ -302,7 +300,7 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
         case SyscallNo::kWait:
             return sys_wait(a1);
         case SyscallNo::kExec:
-            return sys_exec(a1,a2);
+            return sys_exec(a1, a2);
         case SyscallNo::kExit:
             return sys_exit(a1);
         case SyscallNo::kOpen:
