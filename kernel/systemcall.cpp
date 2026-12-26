@@ -295,7 +295,7 @@ long sys_canvas_draw(uint64_t pixels_ptr)
         return kError;
     return canvas::draw(reinterpret_cast<const uint32_t *>(pixels_ptr)) ? 0 : kError;
 }
-}
+} // namespace graphic
 
 
 } // namespace

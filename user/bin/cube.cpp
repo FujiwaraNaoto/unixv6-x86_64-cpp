@@ -53,20 +53,35 @@ struct Vec3
 };
 
 constexpr Vec3 VERTICES[8] = {
-    {-HALF, -HALF, -HALF}, {HALF, -HALF, -HALF}, {HALF, HALF, -HALF}, {-HALF, HALF, -HALF},
-    {-HALF, -HALF, HALF},  {HALF, -HALF, HALF},  {HALF, HALF, HALF},  {-HALF, HALF, HALF},
+    {-HALF, -HALF, -HALF},
+    {HALF, -HALF, -HALF},
+    {HALF, HALF, -HALF},
+    {-HALF, HALF, -HALF},
+    {-HALF, -HALF, HALF},
+    {HALF, -HALF, HALF},
+    {HALF, HALF, HALF},
+    {-HALF, HALF, HALF},
 };
 
 constexpr int EDGES[12][2] = {
-    {0, 1}, {1, 2}, {2, 3}, {3, 0}, // 奥の面
-    {4, 5}, {5, 6}, {6, 7}, {7, 4}, // 手前の面
-    {0, 4}, {1, 5}, {2, 6}, {3, 7}, // 前後をつなぐ辺
+    {0, 1},
+    {1, 2},
+    {2, 3},
+    {3, 0}, // 奥の面
+    {4, 5},
+    {5, 6},
+    {6, 7},
+    {7, 4}, // 手前の面
+    {0, 4},
+    {1, 5},
+    {2, 6},
+    {3, 7}, // 前後をつなぐ辺
 };
 
 // 奥の面は青、手前の面は黄、前後をつなぐ辺はマゼンタ (0x00RRGGBB)
-constexpr std::uint32_t BACK_COLOR   = 0x5599FF;
-constexpr std::uint32_t FRONT_COLOR  = 0xFFDD55;
-constexpr std::uint32_t SIDE_COLOR   = 0xFF55FF;
+constexpr std::uint32_t BACK_COLOR  = 0x5599FF;
+constexpr std::uint32_t FRONT_COLOR = 0xFFDD55;
+constexpr std::uint32_t SIDE_COLOR  = 0xFF55FF;
 
 // 透視投影: 画面上の位置 = 中心 + 座標 * FOCAL / (z + CAMERA)
 // 回転すると頂点は中心から最大 HALF * √3 ≒ 173 まで離れる。z が最も手前 (-173) でも
@@ -172,14 +187,16 @@ void draw_cube(std::int64_t ms)
 
 } // namespace
 
-int main(int argc, char * argv[])
+int main(int argc, char *argv[])
 {
-    if(argc>2){
+    if (argc > 2)
+    {
         printf("usage cube [second]\n");
         return 1;
     }
     int second = DEFAULT_SECONDS;
-    if(argc==2){
+    if (argc == 2)
+    {
         second = atoi(argv[1]);
     }
     printf("cube: spinning for %d seconds\n", second);

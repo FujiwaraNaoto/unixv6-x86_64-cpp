@@ -68,11 +68,7 @@ namespace fbcon
 {
 
 FramebufferConsole::FramebufferConsole(const FramebufferInfo &info)
-    : info_(info),
-      cols_(info.width / font::WIDTH),
-      rows_(info.height / font::HEIGHT),
-      col_(0),
-      row_(0)
+    : info_(info), cols_(info.width / font::WIDTH), rows_(info.height / font::HEIGHT), col_(0), row_(0)
 {
     set_color(Color::LightGreen, Color::Black);
     for (size_t y = 0; y < info_.height; y++)

@@ -11,7 +11,7 @@ namespace fbcon
 // 対応するのは 1 画素 32bit の RGB だけ。
 struct FramebufferInfo
 {
-    uint8_t *base; // フレームバッファの仮想アドレス (direct map 経由)
+    uint8_t *base;  // フレームバッファの仮想アドレス (direct map 経由)
     uint32_t pitch; // 1 行のバイト数
     uint32_t width; // 画素数
     uint32_t height;

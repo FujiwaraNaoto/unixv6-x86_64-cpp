@@ -81,7 +81,7 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
         fbcon::FramebufferInfo console_info = fb_info;
         if (canvas::initialize(fb_info))
             console_info.width -= CANVAS_SIZE;
-            
+
         kernel_console = new (fbcon_storage) fbcon::FramebufferConsole(fb_info); // グローバルにアクセス
     }
     else
@@ -93,8 +93,8 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     kernel_console->puts("Hello World\n");
 
 
-    kernel_console->printf("res=%s\n",res?"gui":"cui");
-    
+    kernel_console->printf("res=%s\n", res ? "gui" : "cui");
+
     // 割り込み・例外と CPU まわりの初期化 (x86-64 では PIC / PIT、IDT、GDT と TSS)。
     // あわせて、PMM に渡す物理メモリの情報をブート情報から集める。
     BootMemoryMap memory_map;

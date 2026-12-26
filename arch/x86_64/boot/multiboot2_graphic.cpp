@@ -118,16 +118,19 @@ bool draw_graphic(uint32_t multiboot_address)
 }
 
 
-
-bool find_framebuffer(uint32_t multiboot_address, fbcon::FramebufferInfo *info){
+bool find_framebuffer(uint32_t multiboot_address, fbcon::FramebufferInfo *info)
+{
     auto *tag = find_graphictag(multiboot_address);
-    if (tag == nullptr) return false;
+    if (tag == nullptr)
+        return false;
     // EGA テキストのときは VGA テキストのコンソールを使う
-    if (tag->common.framebuffer_type != MULTIBOOT_FRAMEBUFFER_TYPE_RGB) return false;
-    if (tag->common.framebuffer_bpp != 32) return false;
-    uint64_t fb_end = tag->common.framebuffer_addr
-                    + static_cast<uint64_t>(tag->common.framebuffer_pitch) * tag->common.framebuffer_height;
-    //if (fb_end > DIRECT_MAP_SIZE) return false;
+    if (tag->common.framebuffer_type != MULTIBOOT_FRAMEBUFFER_TYPE_RGB)
+        return false;
+    if (tag->common.framebuffer_bpp != 32)
+        return false;
+    uint64_t fb_end = tag->common.framebuffer_addr +
+                      static_cast<uint64_t>(tag->common.framebuffer_pitch) * tag->common.framebuffer_height;
+    // if (fb_end > DIRECT_MAP_SIZE) return false;
 
     info->base            = reinterpret_cast<uint8_t *>(tag->common.framebuffer_addr + DIRECT_MAP_BASE);
     info->pitch           = tag->common.framebuffer_pitch;
