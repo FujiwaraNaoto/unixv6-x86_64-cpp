@@ -14,6 +14,9 @@ GLOBAL embedded_uptime_elf_end
 GLOBAL embedded_sleep_elf_start
 GLOBAL embedded_sleep_elf_end
 
+GLOBAL embedded_echo_elf_start
+GLOBAL embedded_echo_elf_end
+
 align 16
 embedded_hello_elf_start:
     incbin "build/user/bin/hello.elf" ; バイナリファイルをそのままプログラムに埋め込む
@@ -30,3 +33,7 @@ embedded_uptime_elf_end:
 embedded_sleep_elf_start:
     incbin "build/user/bin/sleep.elf"
 embedded_sleep_elf_end:
+
+embedded_echo_elf_start:
+    incbin "build/user/bin/echo.elf"
+embedded_echo_elf_end:

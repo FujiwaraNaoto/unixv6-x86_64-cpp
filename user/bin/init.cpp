@@ -6,7 +6,6 @@ constexpr int kMaxArgs        = 16;
 
 
 // NOTE: ポインタで書くと.rodataに置かれてuserからアクセスしようとして保護違反となる
-static const char kEcho[]            = "echo";
 static const char kCommandNotFound[] = "command not found \n";
 static const char kForkFailed[]      = "fork failed\n";
 static const char kBackground[]      = "&";
@@ -27,18 +26,6 @@ void shell_main()
         if (argc == 0)
             continue;
 
-        if (strcmp(argv[0], kEcho) == 0)
-        {
-            for (int i = 1; i < argc; i++)
-            {
-                if (i > 1)
-                    put_char(' ');
-                put(argv[i], strlen(argv[i]));
-            }
-            put_char('\n');
-            continue;
-        }
-        else
         {
             char *command = argv[0];
             if (argc >= 2 && strcmp(argv[argc - 1], kBackground) == 0)
