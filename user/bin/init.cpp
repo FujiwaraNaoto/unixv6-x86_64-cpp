@@ -53,7 +53,7 @@ void shell_main()
                 {
 
                     exec(command, argv);
-
+                    // ここには戻ってこないはず
                     put(command, strlen(command));
                     put(kCommandNotFound, strlen(kCommandNotFound));
                     exit(127);
