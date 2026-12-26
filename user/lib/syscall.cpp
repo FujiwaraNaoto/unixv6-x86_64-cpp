@@ -1,5 +1,6 @@
 #include "syscall.hpp"
 #include "syscall_numbers.hpp"
+#include "clock.hpp"
 #include "user_syscall.hpp"
 #include <cstddef>
 
@@ -46,10 +47,25 @@
     return user_syscall(SyscallNo::kWait, reinterpret_cast<long>(status), 0, 0);
 }
 
-[[gnu::section(".user")]] int exec(const char *name)
+[[gnu::section(".user")]] int exec(const char *name, char *const argv[])
 {
-    return user_syscall(SyscallNo::kExec, reinterpret_cast<long>(name), 0, 0);
+    return user_syscall(SyscallNo::kExec, reinterpret_cast<long>(name), reinterpret_cast<long>(argv), 0);
 }
+
+
+// timespec は libc と同名なので、include-cleaner が <ctime> を要求する
+// NOLINTBEGIN(misc-include-cleaner)
+[[gnu::section(".user")]] int clock_gettime(clockid_t clocikd, timespec *tp)
+{
+    return user_syscall(SyscallNo::kClockGettime, reinterpret_cast<long>(clocikd), reinterpret_cast<long>(tp), 0);
+}
+
+
+[[gnu::section(".user")]] int nanosleep(const timespec *req)
+{
+    return user_syscall(SyscallNo::kNanosleep, reinterpret_cast<long>(req), 0, 0);
+}
+// NOLINTEND(misc-include-cleaner)
 
 // libc と同名なので include-cleaner が <cstdlib> を要求し、引数まで誤検出する
 // NOLINTBEGIN(misc-include-cleaner)

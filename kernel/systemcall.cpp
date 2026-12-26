@@ -14,11 +14,14 @@
 #include <string_view>
 #include "asm/user_entry.hpp"
 #include "fcntl.hpp"
+#include "clock.hpp"
 #include "directory.hpp"
 #include "path.hpp"
 #include "inode.hpp"
 #include "file_system.hpp"
 #include <utility>
+#include "exception.hpp"
+#include "pic.hpp"
 
 namespace
 {
@@ -165,10 +168,11 @@ long sys_open(uint64_t path_ptr, uint64_t flags)
 }
 
 
-constexpr size_t kMaxProgramName = 64; // exec に渡せる名前の長さ (NUL を含む)
+constexpr size_t kMaxProgramName    = 64; // exec に渡せる名前の長さ (NUL を含む)
+constexpr size_t kMaxArgumentNum    = 16; // シェルの kMaxArgs と同じ
+constexpr size_t kMaxArgumentLength = 64;
 
-
-long sys_exec(uint64_t name_ptr)
+long sys_exec(uint64_t name_ptr, uint64_t arg_vec)
 {
     // exec は呼び出し元のアドレス空間を捨てるので、名前は先にカーネルへ写しておく。
     // TODO: name_ptr がユーザー空間を指しているかを確かめていない (sys_read / sys_write と同じ)
@@ -181,13 +185,29 @@ long sys_exec(uint64_t name_ptr)
     char name[kMaxProgramName];
     memcpy(name, user_name, length);
 
+    const auto *user_argv = reinterpret_cast<const char *const *>(arg_vec);
+    char arg_buf[kMaxArgumentNum][kMaxArgumentLength];
+    const char *argv[kMaxArgumentNum]; // arg_buf の各行を指す
+    size_t argc = 0;
+    for (; user_argv[argc] != nullptr; argc++)
+    {
+        if (argc >= kMaxArgumentNum)
+            return kError;
+        const size_t len = strlen(user_argv[argc]);
+        if (len >= kMaxArgumentLength)
+            return kError;
+        memcpy(arg_buf[argc], user_argv[argc], len + 1); // NUL も写す
+        argv[argc] = arg_buf[argc];
+    }
+
+
     const EmbeddedProgram *program = find_embedded_program(std::string_view(name, length));
     if (program == nullptr)
     {
         return kError;
     }
 
-    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size());
+    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size(), argc, argv);
     if (!result)
     {
         syscall_console->printf("[SYS]  exec failed: LoadError %u\n", (unsigned)to_underlying(result.error()));
@@ -227,6 +247,37 @@ long sys_dup2(uint64_t oldfd, uint64_t newfd)
     return static_cast<long>(newfd);
 }
 
+long sys_clock_gettime(uint64_t clock_id, uint64_t ts_ptr)
+{
+    if (clock_id != kMonotonic)
+        return kError;
+    const uint64_t ticks = exception::timer_tick_count();
+    auto *ts             = reinterpret_cast<timespec *>(ts_ptr); // NOLINT(misc-include-cleaner): 自前の timespec
+    ts->tv_sec           = ticks / pic::kTimerHz;
+    ts->tv_nsec          = (ticks % pic::kTimerHz) * (1'000'000'000 / pic::kTimerHz);
+    return 0;
+}
+
+long sys_nanosleep(uint64_t req_ptr)
+{
+    constexpr int64_t kNsPerSec  = 1'000'000'000;
+    constexpr int64_t kNsPerTick = kNsPerSec / pic::kTimerHz;
+
+    // NOLINTNEXTLINE(misc-include-cleaner): 自前の timespec
+    const timespec req = *reinterpret_cast<const timespec *>(req_ptr);
+    if (req.tv_sec < 0 || req.tv_nsec < 0 || req.tv_nsec >= kNsPerSec)
+        return kError;
+
+    // 端数は切り上げる。今の tick は途中まで進んでいるので、さらに 1 足す
+    const uint64_t ticks = static_cast<uint64_t>(req.tv_sec) * pic::kTimerHz +
+                           (req.tv_nsec + kNsPerTick - 1) / kNsPerTick + 1;
+    const uint64_t start = exception::timer_tick_count();
+    while (exception::timer_tick_count() - start < ticks)
+        exception::sleep_until_next_tick();
+    return 0;
+}
+
+
 } // namespace
 
 namespace SystemCall
@@ -242,12 +293,14 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_write(a1, a2, a3);
         case SyscallNo::kClose:
             return sys_close(a1);
+        case SyscallNo::kNanosleep:
+            return sys_nanosleep(a1);
         case SyscallNo::kFork:
             return sys_fork();
         case SyscallNo::kWait:
             return sys_wait(a1);
         case SyscallNo::kExec:
-            return sys_exec(a1);
+            return sys_exec(a1, a2);
         case SyscallNo::kExit:
             return sys_exit(a1);
         case SyscallNo::kOpen:
@@ -256,6 +309,8 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_dup(a1);
         case SyscallNo::kDup2:
             return sys_dup2(a1, a2);
+        case SyscallNo::kClockGettime:
+            return sys_clock_gettime(a1, a2);
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);

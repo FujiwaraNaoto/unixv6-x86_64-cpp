@@ -1,5 +1,5 @@
 #include "syscall.hpp"
-#include "command.hpp" // IWYU pragma: keep (自前の printf。libc と同名なので使用と認識されない)
+#include "command.hpp"
 
 
 const char kMessage[] = "hello from user ELF\n";
@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
 
     for (int i = 0; i < 5; i++)
     {
-        printf("hello :%d\n", i); // NOLINT(misc-include-cleaner): 自前の printf
+        printf("hello :%d\n", i);
     }
     return exit_code + call_count - 1;
 }

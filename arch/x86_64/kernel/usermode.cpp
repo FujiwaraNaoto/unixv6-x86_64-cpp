@@ -52,6 +52,37 @@ constexpr uint64_t kExecStackPointer = usermode::kUserStack.address + vmm::PAGE_
 
 // リング3で動き出すときの RFLAGS。IF (bit 9) と、常に 1 の予約ビット (bit 1)
 constexpr uint64_t kInitialUserRflags = 0x202;
+
+// 新しいスタックに引数を積み、_start に渡す rsp を返す。
+// CR3 を新しいアドレス空間に替えた後に呼ぶこと (ユーザーの仮想アドレスに直接書くため)。
+//   高  文字列 "sleep\0" "5\0"
+//       envp の終端 (0)
+//       argv の終端 (0)
+//       argv[argc-1] ... argv[0]
+//   低  argc   <- rsp (16 バイト境界)
+uint64_t push_arguments(size_t argc, const char *const *argv)
+{
+    uint64_t string_pos = kUserStack.address + vmm::PAGE_SIZE;
+    for (size_t i = 0; i < argc; i++)
+        string_pos -= strlen(argv[i]) + 1;
+
+    // argc + argv[0..argc-1] + argv の終端 + envp の終端
+    const uint64_t rsp = (string_pos - (argc + 3) * sizeof(uint64_t)) & ~uint64_t{15};
+    auto *slot         = reinterpret_cast<uint64_t *>(rsp);
+
+    *slot++ = argc;
+    for (size_t i = 0; i < argc; i++)
+    {
+        const size_t size = strlen(argv[i]) + 1;
+        memcpy(reinterpret_cast<void *>(string_pos), argv[i], size);
+        *slot++ = string_pos; // カーネルのバッファではなく、ユーザースタック上のアドレス
+        string_pos += size;
+    }
+    *slot++ = 0; // argv の終端
+    *slot   = 0; // envp の終端
+    return rsp;
+}
+
 } // namespace
 
 bool map_user_space(PhysicalAddress pml4)
@@ -103,7 +134,8 @@ bool arch_enter_user(Process *self, void (*entry)())
 }
 
 
-Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size_t size)
+Result<void, elf::LoadError>
+arch_exec(Process *self, const uint8_t *image, size_t size, size_t argc, const char *const *argv)
 {
     if (self == nullptr || self->trap_frame == nullptr)
         return elf::LoadError::kInvalidArgument;
@@ -137,7 +169,7 @@ Result<void, elf::LoadError> arch_exec(Process *self, const uint8_t *image, size
     *frame           = TrapFrame{};
     frame->rcx       = *entry;             // sysret が RIP にする
     frame->r11       = kInitialUserRflags; // sysret が RFLAGS にする
-    frame->user_rsp  = kExecStackPointer;
+    frame->user_rsp  = push_arguments(argc, argv);
     return {};
 }
 

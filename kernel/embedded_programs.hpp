@@ -9,6 +9,10 @@ extern "C" const uint8_t embedded_hello_elf_start[];
 extern "C" const uint8_t embedded_hello_elf_end[];
 extern "C" const uint8_t embedded_init_elf_start[];
 extern "C" const uint8_t embedded_init_elf_end[];
+extern "C" const uint8_t embedded_uptime_elf_start[];
+extern "C" const uint8_t embedded_uptime_elf_end[];
+extern "C" const uint8_t embedded_sleep_elf_start[];
+extern "C" const uint8_t embedded_sleep_elf_end[];
 
 struct EmbeddedProgram
 {
@@ -27,6 +31,8 @@ struct EmbeddedProgram
 inline constexpr EmbeddedProgram kEmbeddedPrograms[] = {
     {"hello", embedded_hello_elf_start, embedded_hello_elf_end},
     {"init", embedded_init_elf_start, embedded_init_elf_end},
+    {"uptime", embedded_uptime_elf_start, embedded_uptime_elf_end},
+    {"sleep", embedded_sleep_elf_start, embedded_sleep_elf_end},
 };
 
 // 名前に合うプログラムを返す。無ければ nullptr。

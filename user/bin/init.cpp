@@ -26,13 +26,13 @@ void shell_main()
         if (argc == 0)
             continue;
 
-        if (strcmp(argv[0], kEcho) == 0) // NOLINT(misc-include-cleaner): 自前の strcmp
+        if (strcmp(argv[0], kEcho) == 0)
         {
             for (int i = 1; i < argc; i++)
             {
                 if (i > 1)
                     put_char(' ');
-                put(argv[i], strlen(argv[i])); // NOLINT(misc-include-cleaner): 自前の strlen
+                put(argv[i], strlen(argv[i]));
             }
             put_char('\n');
             continue;
@@ -48,10 +48,12 @@ void shell_main()
             }
             if (pid == 0)
             {
-                exec(command);
+
+                exec(command, argv);
+
                 put(command, strlen(command));
                 put(kCommandNotFound, strlen(kCommandNotFound));
-                exit(127); // NOLINT(misc-include-cleaner): 自前の exit
+                exit(127);
             }
 
             int status = 0;
