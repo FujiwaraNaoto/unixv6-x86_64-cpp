@@ -1,4 +1,3 @@
-#include "syscall.hpp"
 #include "command.hpp"
 
 int main(int argc, char *argv[])
