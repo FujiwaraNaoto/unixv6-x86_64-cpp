@@ -48,7 +48,9 @@ void shell_main()
             }
             if (pid == 0)
             {
-                exec(command);
+                
+                exec(command,argv);
+
                 put(command, strlen(command));
                 put(kCommandNotFound, strlen(kCommandNotFound));
                 exit(127); // NOLINT(misc-include-cleaner): 自前の exit

@@ -169,9 +169,10 @@ long sys_open(uint64_t path_ptr, uint64_t flags)
 
 
 constexpr size_t kMaxProgramName = 64; // exec に渡せる名前の長さ (NUL を含む)
+constexpr size_t kMaxArgumentNum    = 16; // シェルの kMaxArgs と同じ
+constexpr size_t kMaxArgumentLength = 64;
 
-
-long sys_exec(uint64_t name_ptr)
+long sys_exec(uint64_t name_ptr,uint64_t arg_vec)
 {
     // exec は呼び出し元のアドレス空間を捨てるので、名前は先にカーネルへ写しておく。
     // TODO: name_ptr がユーザー空間を指しているかを確かめていない (sys_read / sys_write と同じ)
@@ -184,13 +185,31 @@ long sys_exec(uint64_t name_ptr)
     char name[kMaxProgramName];
     memcpy(name, user_name, length);
 
+    const auto *user_argv = reinterpret_cast<const char *const *>(arg_vec);
+    char arg_buf[kMaxArgumentNum][kMaxArgumentLength];
+    const char *argv[kMaxArgumentNum]; // arg_buf の各行を指す
+    size_t argc = 0;
+    for (; user_argv[argc] != nullptr; argc++)
+    {
+        if (argc >= kMaxArgumentNum)
+            return kError;
+        const size_t len = strlen(user_argv[argc]);
+        if (len >= kMaxArgumentLength)
+            return kError;
+        memcpy(arg_buf[argc], user_argv[argc], len + 1); // NUL も写す
+        argv[argc] = arg_buf[argc];
+    }
+
+
+
+
     const EmbeddedProgram *program = find_embedded_program(std::string_view(name, length));
     if (program == nullptr)
     {
         return kError;
     }
 
-    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size());
+    const auto result = usermode::arch_exec(process::current_process(), program->begin, program->size(),argc,argv);
     if (!result)
     {
         syscall_console->printf("[SYS]  exec failed: LoadError %u\n", (unsigned)to_underlying(result.error()));
@@ -283,7 +302,7 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
         case SyscallNo::kWait:
             return sys_wait(a1);
         case SyscallNo::kExec:
-            return sys_exec(a1);
+            return sys_exec(a1,a2);
         case SyscallNo::kExit:
             return sys_exit(a1);
         case SyscallNo::kOpen:

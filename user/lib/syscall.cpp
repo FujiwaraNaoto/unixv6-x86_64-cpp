@@ -47,9 +47,9 @@
     return user_syscall(SyscallNo::kWait, reinterpret_cast<long>(status), 0, 0);
 }
 
-[[gnu::section(".user")]] int exec(const char *name)
+[[gnu::section(".user")]] int exec(const char *name, char*const argv[])
 {
-    return user_syscall(SyscallNo::kExec, reinterpret_cast<long>(name), 0, 0);
+    return user_syscall(SyscallNo::kExec, reinterpret_cast<long>(name), reinterpret_cast<long>(argv), 0);
 }
 
 

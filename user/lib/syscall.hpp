@@ -10,7 +10,7 @@ std::size_t write(int fd, const void *buffer, std::size_t count);
 int close(int fd);
 int fork();
 int wait(int *status);
-int exec(const char *name);
+int exec(const char *name,char *const argv[]);
 [[noreturn]] void exit(int code);
 int open(const char *path, int flags);
 // timespec は libc と同名なので、include-cleaner が <ctime> を要求する

@@ -4,8 +4,14 @@
 
 int main(int argc, char *argv[])
 {
+    if(argc<2){
+        printf("usage: sleep seconds\n");
+        return 1;
+    }
 
-    timespec req = {.tv_sec = 3, .tv_nsec = 0}; // NOLINT(misc-include-cleaner): 自前の timespec
+    int second = atoi(argv[1]);
+
+    timespec req = {.tv_sec = second, .tv_nsec = 0}; // NOLINT(misc-include-cleaner): 自前の timespec
     if (nanosleep(&req) < 0)
     {
         printf("sleep failed\n"); // NOLINT(misc-include-cleaner): 自前の printf
