@@ -75,4 +75,11 @@
     while (1) // exit は戻らないが、noreturn を守るため
         ;
 }
+
+[[gnu::section(".user")]] int canvas_draw(const std::uint32_t *pixels)
+{
+    return static_cast<int>(user_syscall(SyscallNo::kCanvasDraw, reinterpret_cast<long>(pixels), 0, 0));
+}
+
+
 // NOLINTEND(misc-include-cleaner)

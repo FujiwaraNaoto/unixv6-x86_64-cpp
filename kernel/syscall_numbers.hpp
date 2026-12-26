@@ -16,6 +16,10 @@ constexpr int kExec         = 59;
 constexpr int kExit         = 60;
 constexpr int kWait         = 61;
 constexpr int kClockGettime = 228;
+
+// このカーネル独自のもの。Linux の番号と重ならないよう 1000 番台に置く
+constexpr int kCanvasDraw = 1000; // キャンバス (canvas_abi.hpp) に画素の配列を写す
+
 } // namespace SyscallNo
 
 #endif // KERNEL_SYSCALL_NUMBERS_HPP

@@ -7,6 +7,7 @@
 #include "pic.hpp"
 #include "gdt.hpp"
 #include "multiboot2.hpp"
+#include "multiboot2_graphic.hpp"
 
 // カーネル終端の物理アドレス (kernel.ld で kernel_end - KERNEL_VMA として定義)。
 // 絶対シンボルなので RIP 相対では参照できないが、-mcmodel=kernel なら
@@ -44,6 +45,12 @@ bool arch_setup(IConsole *console, uint32_t boot_info, BootMemoryMap *memory_map
     gdt::initialize_gdt();
     static uint8_t kernel_stack[8192]; // 8KB のカーネルスタック
     gdt::set_kernel_stack(reinterpret_cast<uint64_t>(kernel_stack + sizeof(kernel_stack)));
+
+    if (!draw_graphic(boot_info))
+    {
+        console->puts("draw graphic failed\n");
+        return false;
+    }
 
     return true;
 }

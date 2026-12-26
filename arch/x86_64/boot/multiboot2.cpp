@@ -2,11 +2,6 @@
 #include <cstdint>
 #include "memory_region.hpp"
 
-namespace
-{
-constexpr uint64_t DIRECT_MAP_BASE = 0xFFFF800000000000ULL;
-} // namespace
-
 Multiboot2Tag *find_next_tag(Multiboot2Tag *current_tag)
 {
     return reinterpret_cast<Multiboot2Tag *>(reinterpret_cast<uint8_t *>(current_tag) + ((current_tag->size + 7) & ~7));

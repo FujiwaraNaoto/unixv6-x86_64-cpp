@@ -1,6 +1,7 @@
 #ifndef USER_LIB_SYSCALL_HPP
 #define USER_LIB_SYSCALL_HPP
 #include <cstddef>
+#include <cstdint>
 #include "fcntl.hpp" // IWYU pragma: export (open の flags。カーネルと共用)
 #include "clock.hpp"
 // ユーザープログラム用のシステムコールのラッパー。
@@ -17,5 +18,10 @@ int open(const char *path, int flags);
 // NOLINTBEGIN(misc-include-cleaner)
 int clock_gettime(clockid_t clocikd, timespec *tp); // 成功 0 / 失敗 -1
 int nanosleep(const timespec *req);
+
+// カーネル独自
+// 0x00RRGGBB の画素 CANVAS_SIZE * CANVAS_SIZE 個 (canvas_abi.hpp) を画面右上のキャンバスに写す。失敗は -1
+int canvas_draw(const std::uint32_t *pixels);
+
 // NOLINTEND(misc-include-cleaner)
 #endif // USER_LIB_SYSCALL_HPP

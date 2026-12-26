@@ -5,6 +5,8 @@
 #include "memory_region.hpp"
 #include "asm/memory_layout.hpp"
 #include "vga.hpp"
+#include "framebuffer_console.hpp"
+#include "multiboot2_graphic.hpp"
 #include "serial.hpp"
 #include "pmm.hpp"
 #include "vmm.hpp"
@@ -19,6 +21,8 @@
 #include "init.hpp"
 #include "asm/irqflags.hpp"
 #include "asm/setup.hpp"
+#include "canvas.hpp"
+#include "canvas_abi.hpp"
 
 // tests/ 以下は make tests (TESTS=1) のときだけコンパイル・リンクされる。
 // 通常ビルドではテストコードはカーネルに一切含まれない。
@@ -67,10 +71,29 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
 
     // 領域だけ用意して placement new で作る。
     // (kernel_main は戻らないので、ローカルに置いても寿命はカーネルと同じ)
+    alignas(fbcon::FramebufferConsole) uint8_t fbcon_storage[sizeof(fbcon::FramebufferConsole)];
     alignas(vga::VGA) uint8_t vga_storage[sizeof(vga::VGA)];
-    kernel_console = new (vga_storage) vga::VGA(); // グローバルにアクセス
+
+    fbcon::FramebufferInfo fb_info;
+    bool res = find_framebuffer(mb_addr, &fb_info);
+    if (res)
+    {
+        fbcon::FramebufferInfo console_info = fb_info;
+        if (canvas::initialize(fb_info))
+            console_info.width -= CANVAS_SIZE;
+
+        kernel_console = new (fbcon_storage) fbcon::FramebufferConsole(fb_info); // グローバルにアクセス
+    }
+    else
+    {
+        kernel_console = new (vga_storage) vga::VGA(); // グローバルにアクセス
+    }
+
 
     kernel_console->puts("Hello World\n");
+
+
+    kernel_console->printf("res=%s\n", res ? "gui" : "cui");
 
     // 割り込み・例外と CPU まわりの初期化 (x86-64 では PIC / PIT、IDT、GDT と TSS)。
     // あわせて、PMM に渡す物理メモリの情報をブート情報から集める。
