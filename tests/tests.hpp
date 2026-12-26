@@ -1,6 +1,7 @@
-#pragma once
+#ifndef TESTS_HPP
+#define TESTS_HPP
 
-#include "console.hpp"
+#include "console.hpp" // IWYU pragma: export
 
 // カーネル各機能の動作確認テスト。
 //
@@ -42,6 +43,10 @@ bool addrspace_separation(IConsole *console);
 
 // sleep / wakeup: チャネル待ちで寝たプロセスが起こされることを確認する。
 bool sleep_wakeup(IConsole *console);
+
+// タイマー: sleep_until_next_tick() で眠ったプロセスがタイマー割り込みで起こされ、
+// 呼んだ回数ぶん以上の tick が経っていることを確認する。
+bool timer_sleep(IConsole *console);
 
 // fork / exit / wait: カーネルスレッドから fork し、子プロセスの生成と終了ステータスの回収を確認する。
 bool fork_from_kernel(IConsole *console);
@@ -90,3 +95,5 @@ void run_all(IConsole *console);
 
 
 } // namespace tests
+
+#endif // TESTS_HPP
