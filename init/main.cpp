@@ -21,6 +21,7 @@
 #include "init.hpp"
 #include "asm/irqflags.hpp"
 #include "asm/setup.hpp"
+#include "canvas.hpp"
 
 // tests/ 以下は make tests (TESTS=1) のときだけコンパイル・リンクされる。
 // 通常ビルドではテストコードはカーネルに一切含まれない。
@@ -76,6 +77,10 @@ extern "C" void kernel_main([[maybe_unused]] uint32_t mb_magic, uint32_t mb_addr
     bool res = find_framebuffer(mb_addr, &fb_info);
     if (res)
     {
+        fbcon::FramebufferInfo console_info = fb_info;
+        if (canvas::initialize(fb_info))
+            console_info.width -= CANVAS_SIZE;
+            
         kernel_console = new (fbcon_storage) fbcon::FramebufferConsole(fb_info); // グローバルにアクセス
     }
     else
