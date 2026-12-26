@@ -1,10 +1,12 @@
-// cube - 画面右上のキャンバスで、ワイヤーフレームの立方体を 10 秒間回す。
+// cube - 画面右上のキャンバスで、ワイヤーフレームの立方体を回す。
+// 使い方: cube [秒数]  (省略すると 10 秒)
 //
 // シェルで "cube &" と打つと後ろで回したまま、ほかのコマンドを使える。
 // 立方体はリング3で動くので、タイマー割り込みで他のプロセスと切り替わりながら回る。
 #include "syscall.hpp"
 #include "command.hpp"
 #include "canvas_abi.hpp"
+#include "clock.hpp"
 #include <cstdint>
 
 namespace
@@ -72,8 +74,19 @@ constexpr std::uint32_t SIDE_COLOR   = 0xFF55FF;
 constexpr std::int32_t CAMERA = 400;
 constexpr std::int32_t FOCAL  = 190;
 
-constexpr long RUN_TICKS   = 1000; // 10 秒 (タイマーは約 100Hz)
-constexpr long FRAME_TICKS = 2;    // 1 コマごとに寝る回数 (約 50 コマ/秒)
+constexpr int DEFAULT_SECONDS = 10;
+// 1 コマごとに寝る時間。タイマーは 10 ミリ秒刻みで、nanosleep は指定より短くならないよう
+// 1 刻み余分に寝るので、実際は約 20 ミリ秒 (約 50 コマ/秒) になる
+constexpr timespec FRAME_INTERVAL = {.tv_sec = 0, .tv_nsec = 10'000'000};
+
+// 起動からの経過時間 (ミリ秒)。失敗したら -1
+std::int64_t now_ms()
+{
+    timespec ts;
+    if (clock_gettime(ClockId::kMonotonic, &ts) < 0)
+        return -1;
+    return ts.tv_sec * 1000 + ts.tv_nsec / 1'000'000;
+}
 
 struct Point
 {
@@ -139,12 +152,12 @@ Point project(const Vec3 &v, std::uint32_t yaw, std::uint32_t pitch)
             static_cast<std::int32_t>(center + y2 * FOCAL / (z2 + CAMERA))};
 }
 
-void draw_cube(long ticks)
+void draw_cube(std::int64_t ms)
 {
-    // 回転の速さをタイマー基準にしておくと、他のプロセスが CPU を使って
+    // 回転の速さを実時間基準にしておくと、他のプロセスが CPU を使って
     // コマが飛んでも、立方体は同じ速さで回る
-    auto yaw   = static_cast<std::uint32_t>(ticks);
-    auto pitch = static_cast<std::uint32_t>(ticks * 2 / 3);
+    auto yaw   = static_cast<std::uint32_t>(ms / 10); // 1 周 (256) に 2.56 秒
+    auto pitch = static_cast<std::uint32_t>(ms / 15);
 
     Point points[8];
     for (int i = 0; i < 8; i++)
@@ -165,18 +178,24 @@ int main(int argc, char * argv[])
         printf("usage cube [second]\n");
         return 1;
     }
-    int second = 10;//default
+    int second = DEFAULT_SECONDS;
     if(argc==2){
         second = atoi(argv[1]);
     }
-    printf("cube: spinning for %ld seconds\n", RUN_TICKS / 100);
+    printf("cube: spinning for %d seconds\n", second);
 
-    const long start = get_ticks();
-    long frames      = 0;
+    const std::int64_t start  = now_ms();
+    const std::int64_t run_ms = static_cast<std::int64_t>(second) * 1000;
+    long frames               = 0;
+    if (start < 0)
+    {
+        printf("cube: clock_gettime failed\n");
+        return 1;
+    }
     while (true)
     {
-        const long now = get_ticks();
-        if (now - start >= RUN_TICKS)
+        const std::int64_t now = now_ms();
+        if (now - start >= run_ms)
             break;
         clear();
         draw_cube(now);
@@ -186,7 +205,11 @@ int main(int argc, char * argv[])
             return 1;
         }
         frames++;
-        sleep_ticks(FRAME_TICKS);
+        if (nanosleep(&FRAME_INTERVAL) < 0)
+        {
+            printf("cube: nanosleep failed\n");
+            return 1;
+        }
     }
 
     // 終わったらキャンバスを消しておく

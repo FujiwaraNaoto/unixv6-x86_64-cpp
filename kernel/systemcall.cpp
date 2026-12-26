@@ -294,21 +294,6 @@ long sys_canvas_draw(uint64_t pixels_ptr)
         return kError;
     return canvas::draw(reinterpret_cast<const uint32_t *>(pixels_ptr)) ? 0 : kError;
 }
-
-long sys_sleep_ticks(uint64_t ticks)
-{
-    const uint64_t until = exception::timer_tick_count() + ticks;
-    while (exception::timer_tick_count() < until)
-    {
-        exception::sleep_until_next_tick();
-    }
-    return 0;
-}
-
-long sys_get_ticks()
-{
-    return static_cast<long>(exception::timer_tick_count());
-}
 }
 
 
@@ -347,10 +332,6 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_clock_gettime(a1, a2);
         case SyscallNo::kCanvasDraw:
             return graphic::sys_canvas_draw(a1);
-        case SyscallNo::kSleepTicks:
-            return graphic::sys_sleep_ticks(a1);
-        case SyscallNo::kGetTicks:
-            return graphic::sys_get_ticks();
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);

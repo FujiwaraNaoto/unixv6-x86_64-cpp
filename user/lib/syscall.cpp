@@ -81,15 +81,6 @@
     return static_cast<int>(user_syscall(SyscallNo::kCanvasDraw, reinterpret_cast<long>(pixels), 0, 0));
 }
 
-[[gnu::section(".user")]] void sleep_ticks(long ticks)
-{
-    user_syscall(SyscallNo::kSleepTicks, ticks, 0, 0);
-}
-
-[[gnu::section(".user")]] long get_ticks()
-{
-    return user_syscall(SyscallNo::kGetTicks, 0, 0, 0);
-}
 
 
 // NOLINTEND(misc-include-cleaner)
