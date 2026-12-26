@@ -1,6 +1,6 @@
-#include "command.hpp" // IWYU pragma: keep (自前の printf。libc と同名なので使用と認識されない)
+#include "command.hpp"
 #include "syscall.hpp"
-#include "clock.hpp" // IWYU pragma: keep (自前の timespec。同上)
+#include "clock.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -12,10 +12,10 @@ int main(int argc, char *argv[])
 
     int second = atoi(argv[1]);
 
-    timespec req = {.tv_sec = second, .tv_nsec = 0}; // NOLINT(misc-include-cleaner): 自前の timespec
+    timespec req = {.tv_sec = second, .tv_nsec = 0};
     if (nanosleep(&req) < 0)
     {
-        printf("sleep failed\n"); // NOLINT(misc-include-cleaner): 自前の printf
+        printf("sleep failed\n");
         return 1;
     }
     return 0;

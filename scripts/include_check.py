@@ -33,6 +33,12 @@ COMPDB_DIR = os.path.join(ROOT, 'build')
 # 「memset を提供するヘッダが無い」と言われ続けるうえ、ローカル変数まで誤検出される。
 EXCLUDE = {'lib/crt_stubs.cpp'}
 
+# ユーザープログラムは printf や timespec など、libc と同名の自前の関数・型を使う。
+# include-cleaner は名前だけ見て <cstdio> などを要求し、自前のヘッダを未使用と言うので、
+# ここにあるファイルでは drop_libc_name_findings() がその誤検出を取り除く。
+USER_PROGRAM_DIR = 'user/bin/'
+USER_HEADER_DIRS = ('user', 'user/lib', 'kernel')
+
 
 def compile_commands(tests):
     out = subprocess.check_output(['make', '-n', '-B', f'TESTS={int(tests)}', 'all'], cwd=ROOT, text=True,
@@ -45,6 +51,40 @@ def compile_commands(tests):
         args = [a for a in args if a not in ('-MMD', '-MP')]
         cmds[args[-1]] = args
     return cmds
+
+
+def declared_in(header, name):
+    """自前のヘッダ header が、関数または型 name を宣言しているか"""
+    for d in USER_HEADER_DIRS:
+        path = os.path.join(ROOT, d, header)
+        if os.path.exists(path):
+            with open(path) as fp:
+                code = re.sub(r'//.*', '', fp.read())
+            n = re.escape(name)
+            return re.search(rf'\b{n}\s*\(|\b(?:struct|class|enum|using)\s+{n}\b', code) is not None
+    return False
+
+
+def drop_libc_name_findings(found):
+    """直接 include した自前のヘッダが宣言している名前の missing と、そのヘッダの unused を除く"""
+    dropped = set()
+    used = set()
+    for key in found:
+        path, msg = key[0], key[4]
+        m = re.match(r'no header providing "(?:.*::)?([^":]+)" is directly included', msg)
+        if not m or not path.startswith(USER_PROGRAM_DIR):
+            continue
+        with open(os.path.join(ROOT, path)) as fp:
+            headers = re.findall(r'^\s*#\s*include\s+"([^"]+)"', fp.read(), re.M)
+        for h in headers:
+            if declared_in(h, m[1]):
+                dropped.add(key)
+                used.add((path, os.path.basename(h)))
+    for key in found:
+        m = re.match(r'included header (\S+) is not used directly', key[4])
+        if m and (key[0], os.path.basename(m[1])) in used:
+            dropped.add(key)
+    return found - dropped
 
 
 def main():
@@ -86,6 +126,7 @@ def main():
         found.add(key)
         if m['kind'] == 'error':
             errors += 1
+    found = drop_libc_name_findings(found)
 
     for path, line, col, kind, msg in sorted(found):
         print(f'{path}:{line}:{col}: {kind}: {msg}')
