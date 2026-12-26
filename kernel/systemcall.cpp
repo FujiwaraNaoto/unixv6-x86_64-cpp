@@ -22,7 +22,8 @@
 #include <utility>
 #include "exception.hpp"
 #include "pic.hpp"
-
+#include "canvas.hpp"
+#include "exception.hpp"
 namespace
 {
 // システムコールの出力先。SystemCall::init() で登録される。

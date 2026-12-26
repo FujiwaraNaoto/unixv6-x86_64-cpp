@@ -136,8 +136,11 @@ void FramebufferConsole::draw_cursor(uint32_t color)
 // 1 行ぶん (16 画素) 上に詰め、最下行を背景色で塗る
 void FramebufferConsole::scroll()
 {
-    size_t line_bytes = static_cast<size_t>(info_.pitch) * font::HEIGHT;
-    memcpy(info_.base, info_.base + line_bytes, line_bytes * (rows_ - 1));
+    size_t copy_bytes = cols_ * font::WIDTH * sizeof(uint32_t);
+    for (size_t y = 0; y < (rows_ - 1) * font::HEIGHT; y++)
+    {
+        memcpy(pixel_row(y), pixel_row(y + font::HEIGHT), copy_bytes);
+    }
     for (size_t y = (rows_ - 1) * font::HEIGHT; y < rows_ * font::HEIGHT; y++)
     {
         uint32_t *line = pixel_row(y);
