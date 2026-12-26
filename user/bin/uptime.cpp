@@ -14,6 +14,7 @@ int main(int argc, char *argv[])
     if (clock_gettime(ClockId::kMonotonic, &tp) < 0)
     {
         printf("error clock_gettime()\n");
+        return 1;
     }
     else
     {
@@ -27,5 +28,5 @@ int main(int argc, char *argv[])
 
         printf("up %02d:%02d:%02d\n", hour, minute, second);
     }
-    return 1;
+    return 0;
 }

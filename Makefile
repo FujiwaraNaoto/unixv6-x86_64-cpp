@@ -106,6 +106,7 @@ ASM_OBJ  = $(ASM_SRC:%.asm=$(OBJ_DIR)/%.o)
 CPP_OBJ  = $(CPP_SRC:%.cpp=$(OBJ_DIR)/%.o)
 # ユーザープログラムの ELF を埋め込む .o。ELF のビルドに依存するので ASM_SRC とは分けてある
 EMBED_OBJ = $(OBJ_DIR)/kernel/embedded_programs.o
+EMBED_LIST = $(OBJ_DIR)/kernel/embedded_programs.inc
 OBJS     = $(ASM_OBJ) $(CPP_OBJ) $(EMBED_OBJ)
 DEPS     = $(CPP_OBJ:.o=.d) $(patsubst %.cpp,build/user/%.d,$(USER_LIB_SRC) $(USER_BIN_SRC))
 
@@ -115,6 +116,7 @@ KERNEL   = $(OBJ_DIR)/kernel.elf
 # ─── ユーザープログラム (user/bin/*.cpp) ──────────────────────────
 # カーネルとは別の静的 ELF。user/user.ld で 0x400000 にリンクし、(-fno-pieで位置独立コードを無効化)
 # kernel/embedded_programs.asm が incbin でカーネルに埋め込む。
+# user/bin/ に .cpp を置くだけでよく、埋め込みと exec の対応表はビルド時に作られる。
 # プログラム 1 つにつき .cpp 1 つで、USER_LIB_SRC を全プログラムにリンクする
 # (同じソースを、カーネルの .user に入っているシェルとも共用している)。
 #
@@ -211,7 +213,18 @@ $(OBJ_DIR)/%.o: %.cpp
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 # embedded_programs.asm は ELF を incbin で取り込むので、ELF が変わったら組み立て直す
-$(EMBED_OBJ): $(USER_PROGS)
+$(EMBED_OBJ): $(USER_PROGS) $(EMBED_LIST)
+$(EMBED_OBJ): NASMFLAGS += -I$(OBJ_DIR)/kernel
+
+# 埋め込むプログラムの一覧を user/bin/*.cpp から作る。毎回作り直すが、中身が同じなら
+# 置き換えないので、プログラムを足したり消したりしたときだけ再アセンブルされる
+$(EMBED_LIST): FORCE
+	@mkdir -p $(@D)
+	@printf 'program "%s"\n' $(basename $(notdir $(USER_PROGS))) > $@.tmp
+	@cmp -s $@.tmp $@ && rm $@.tmp || mv $@.tmp $@
+
+.PHONY: FORCE
+FORCE:
 
 $(USER_OBJ_DIR)/%.o: %.asm
 	@mkdir -p $(@D)
