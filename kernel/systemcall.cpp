@@ -277,6 +277,39 @@ long sys_nanosleep(uint64_t req_ptr)
     return 0;
 }
 
+namespace graphic
+{
+
+// ユーザープログラムのイメージが置かれる範囲 (user/user.ld の USER_BASE〜USER_LIMIT)。
+// ローダがページを張るのはこの中だけなので、ユーザーが渡したバッファがここに収まっていれば読める
+constexpr uint64_t kUserImageBase  = 0x400000;
+constexpr uint64_t kUserImageLimit = 0x600000;
+
+long sys_canvas_draw(uint64_t pixels_ptr)
+{
+    // TODO: uaccess を入れたら、そちらで範囲とページの有無を確かめる
+    constexpr uint64_t size = static_cast<uint64_t>(CANVAS_SIZE) * CANVAS_SIZE * sizeof(uint32_t);
+    if (pixels_ptr < kUserImageBase || pixels_ptr > kUserImageLimit - size || pixels_ptr % alignof(uint32_t) != 0)
+        return kError;
+    return canvas::draw(reinterpret_cast<const uint32_t *>(pixels_ptr)) ? 0 : kError;
+}
+
+long sys_sleep_ticks(uint64_t ticks)
+{
+    const uint64_t until = exception::timer_tick_count() + ticks;
+    while (exception::timer_tick_count() < until)
+    {
+        exception::sleep_until_next_tick();
+    }
+    return 0;
+}
+
+long sys_get_ticks()
+{
+    return static_cast<long>(exception::timer_tick_count());
+}
+}
+
 
 } // namespace
 
@@ -311,6 +344,12 @@ extern "C" long syscall_dispatch(uint64_t num, uint64_t a1, uint64_t a2, uint64_
             return sys_dup2(a1, a2);
         case SyscallNo::kClockGettime:
             return sys_clock_gettime(a1, a2);
+        case SyscallNo::kCanvasDraw:
+            return graphic::sys_canvas_draw(a1);
+        case SyscallNo::kSleepTicks:
+            return graphic::sys_sleep_ticks(a1);
+        case SyscallNo::kGetTicks:
+            return graphic::sys_get_ticks();
         default:
             syscall_console->set_color(Color::LightRed, Color::Black);
             syscall_console->printf("[SYS]  unknown syscall %u\n", (unsigned)num);
