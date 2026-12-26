@@ -1,32 +1,29 @@
-
-; NOTE: プログラムを足すときは、ここと embedded_programs.hpp の表に並べる。
+; user/bin/*.cpp から作った ELF をすべてカーネルに埋め込み、exec で引く対応表を作る。
+; プログラムの一覧 (embedded_programs.inc) は Makefile が生成するので、足すときにここを直す必要はない。
 BITS 64
 
+; 表の 1 行分。並びは embedded_programs.hpp の EmbeddedProgram と合わせる
+%macro program 1
+    %strcat %%path "build/user/bin/", %1, ".elf"
+
 section .rodata
-GLOBAL embedded_hello_elf_start
-GLOBAL embedded_hello_elf_end
-GLOBAL embedded_init_elf_start
-GLOBAL embedded_init_elf_end
+%%name:
+    db %1, 0
+    align 16
+%%begin:
+    incbin %%path ; バイナリファイルをそのままプログラムに埋め込む
+%%end:
 
-GLOBAL embedded_uptime_elf_start
-GLOBAL embedded_uptime_elf_end
+section .rodata.embedded_programs
+    dq %%name, %%begin, %%end
+%endmacro
 
-GLOBAL embedded_sleep_elf_start
-GLOBAL embedded_sleep_elf_end
+section .rodata.embedded_programs align=8
+GLOBAL embedded_programs_begin
+GLOBAL embedded_programs_end
+embedded_programs_begin:
 
-align 16
-embedded_hello_elf_start:
-    incbin "build/user/bin/hello.elf" ; バイナリファイルをそのままプログラムに埋め込む
-embedded_hello_elf_end:
+%include "embedded_programs.inc" ; program "hello" のような行が並ぶ
 
-embedded_init_elf_start:
-    incbin "build/user/bin/init.elf"
-embedded_init_elf_end:
-
-embedded_uptime_elf_start:
-    incbin "build/user/bin/uptime.elf"
-embedded_uptime_elf_end:
-
-embedded_sleep_elf_start:
-    incbin "build/user/bin/sleep.elf"
-embedded_sleep_elf_end:
+section .rodata.embedded_programs
+embedded_programs_end:
