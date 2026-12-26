@@ -9,7 +9,8 @@ constexpr int kMaxArgs        = 16;
 static const char kEcho[]            = "echo";
 static const char kCommandNotFound[] = "command not found \n";
 static const char kForkFailed[]      = "fork failed\n";
-
+static const char kBackground[]      = "&";
+const char kExecCommandFailed[]      = "exec failed \n";
 
 void shell_main()
 {
@@ -40,25 +41,29 @@ void shell_main()
         else
         {
             char *command = argv[0];
-            const int pid = fork();
-            if (pid < 0)
+            if (argc >= 2 && strcmp(argv[argc - 1], kBackground) == 0)
             {
-                put(kForkFailed, strlen(kForkFailed));
+                const int pid = fork();
+                if (pid < 0)
+                {
+                    put(kForkFailed, strlen(kForkFailed));
+                    continue;
+                }
+                else if (pid == 0)
+                {
+
+                    exec(command, argv);
+
+                    put(command, strlen(command));
+                    put(kCommandNotFound, strlen(kCommandNotFound));
+                    exit(127);
+                }
                 continue;
             }
-            if (pid == 0)
+            if (exec(command, argv) < 0)
             {
-
-                exec(command, argv);
-
-                put(command, strlen(command));
-                put(kCommandNotFound, strlen(kCommandNotFound));
-                exit(127);
+                put(kExecCommandFailed, strlen(kExecCommandFailed));
             }
-
-            int status = 0;
-            while (wait(&status) != pid)
-                continue;
         }
     }
 }
