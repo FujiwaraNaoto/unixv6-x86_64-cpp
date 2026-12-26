@@ -23,6 +23,7 @@
 #include "exception.hpp"
 #include "pic.hpp"
 #include "canvas.hpp"
+#include "canvas_abi.hpp"
 #include "exception.hpp"
 namespace
 {

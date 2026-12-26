@@ -1,5 +1,7 @@
 #include "multiboot2_graphic.hpp"
 #include "multiboot2.hpp"
+#include "framebuffer_console.hpp"
+#include <cstdint>
 
 namespace
 {

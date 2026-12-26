@@ -1,7 +1,6 @@
 #include "multiboot2.hpp"
 #include <cstdint>
 #include "memory_region.hpp"
-#include "multiboot2_graphic.hpp"
 
 Multiboot2Tag *find_next_tag(Multiboot2Tag *current_tag)
 {

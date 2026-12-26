@@ -1,6 +1,7 @@
 #ifndef USER_LIB_SYSCALL_HPP
 #define USER_LIB_SYSCALL_HPP
 #include <cstddef>
+#include <cstdint>
 #include "fcntl.hpp" // IWYU pragma: export (open の flags。カーネルと共用)
 #include "clock.hpp"
 // ユーザープログラム用のシステムコールのラッパー。

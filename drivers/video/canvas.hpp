@@ -1,7 +1,6 @@
 #ifndef CANVAS_HPP
 #define CANVAS_HPP
 #include <cstdint>
-#include "canvas_abi.hpp"
 #include "framebuffer_console.hpp"
 
 // 画面の右上の CANVAS_SIZE x CANVAS_SIZE を、ユーザープログラムの描画用に貸し出す。

@@ -22,6 +22,7 @@
 #include "asm/irqflags.hpp"
 #include "asm/setup.hpp"
 #include "canvas.hpp"
+#include "canvas_abi.hpp"
 
 // tests/ 以下は make tests (TESTS=1) のときだけコンパイル・リンクされる。
 // 通常ビルドではテストコードはカーネルに一切含まれない。

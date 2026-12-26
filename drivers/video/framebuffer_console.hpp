@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include "console.hpp"
-#include "font8x16.hpp"
 
 namespace fbcon
 {
